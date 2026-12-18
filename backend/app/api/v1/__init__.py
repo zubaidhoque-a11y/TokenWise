@@ -1,6 +1,8 @@
 # API v1 router
 from fastapi import APIRouter
-from app.api.v1 import health
+from app.api.v1 import health, models, optimize
 
 api_router = APIRouter()
 api_router.include_router(health.router, tags=["health"])
+api_router.include_router(models.router, tags=["models"])
+api_router.include_router(optimize.router, tags=["optimize"])

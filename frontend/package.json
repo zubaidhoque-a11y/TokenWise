@@ -10,6 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.22",
+    "@radix-ui/react-select": "^2.5.1",
     "@radix-ui/react-slot": "^1.5.4",
     "@tanstack/react-query": "^5.108.8",
     "autoprefixer": "^10.7.1",

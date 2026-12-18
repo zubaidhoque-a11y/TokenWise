@@ -48,12 +48,3 @@ export function Navbar() {
     </nav>
   )
 }
-
-export function stat({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex flex-col">
-      <span className="text-muted-foreground text-sm">{label}</span>
-      <span className="text-xl font-mono font-bold">{value}</span>
-    </div>
-  )
-}

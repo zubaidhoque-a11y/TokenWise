@@ -1,0 +1,62 @@
+// API service layer
+import type {
+  ModelsResponse,
+  ModelInfo,
+  OptimizeRequest,
+  OptimizeResponse,
+  ApiError,
+} from "@/types/workload";
+
+const API_BASE = "/api/v1";
+
+async function handleResponse<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    const error: ApiError = await response.json().catch(() => ({
+      detail: "An unknown error occurred",
+    }));
+    throw new Error(error.detail || `HTTP error ${response.status}`);
+  }
+  return response.json();
+}
+
+export async function fetchModels(): Promise<ModelInfo[]> {
+  const response = await fetch(`${API_BASE}/models`);
+  const data = await handleResponse<ModelsResponse>(response);
+  return data.models;
+}
+
+export async function optimizeWorkload(request: OptimizeRequest): Promise<OptimizeResponse> {
+  const response = await fetch(`${API_BASE}/optimize`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(request),
+  });
+  return handleResponse<OptimizeResponse>(response);
+}
+
+// Helper to get models for a specific provider
+export function getModelsForProvider(models: ModelInfo[], providerId: string): ModelInfo[] {
+  return models.filter((m) => m.provider_id === providerId);
+}
+
+// Helper to get model by ID
+export function getModelById(models: ModelInfo[], providerId: string, modelId: string): ModelInfo | undefined {
+  return models.find((m) => m.provider_id === providerId && m.model_id === modelId);
+}
+
+// Format currency
+export function formatCurrency(amount: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+// Format number with commas
+export function formatNumber(num: number): string {
+  return new Intl.NumberFormat("en-US").format(num);
+}

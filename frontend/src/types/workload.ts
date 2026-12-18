@@ -1,0 +1,119 @@
+// Types for workload input
+export type ProviderId =
+  | "openai"
+  | "anthropic"
+  | "google"
+  | "mistral"
+  | "deepseek"
+  | "groq";
+
+export type TaskType =
+  | "chat"
+  | "classification"
+  | "summarization"
+  | "code_generation"
+  | "rag_qa"
+  | "agentic";
+
+export type QualityRequirement =
+  | "must_stay_frontier"
+  | "good_enough"
+  | "cheapest_that_works";
+
+export interface ModelInfo {
+  provider_id: string;
+  provider_name: string;
+  model_id: string;
+  display_name: string;
+  tier: string;
+  supported_tasks: string[];
+  input_price_per_million: number;
+  output_price_per_million: number;
+  cache_read_price_per_million: number | null;
+  cache_write_price_per_million: number | null;
+  batch_supported: boolean;
+  batch_discount: number | null;
+  source_url: string;
+  verified_at: string;
+}
+
+export interface WorkloadItem {
+  provider_id: ProviderId;
+  model_id: string;
+  monthly_requests: number;
+  average_input_tokens: number;
+  average_output_tokens: number;
+  task_type: TaskType;
+  quality_requirement: QualityRequirement;
+  repeated_prefix_share: number;
+  batch_eligible_share: number;
+}
+
+export interface ModelsResponse {
+  models: ModelInfo[];
+}
+
+export interface OptimizeRequest {
+  workloads: WorkloadItem[];
+}
+
+export interface CostBreakdown {
+  input_token_cost: number;
+  output_token_cost: number;
+  total_monthly_cost: number;
+  total_annual_cost: number;
+}
+
+export interface OptimizationLever {
+  name: string;
+  description: string;
+  monthly_savings: number;
+  percentage_savings: number;
+  assumptions: string[];
+}
+
+export interface WorkloadOptimizationResult {
+  workload_index: number;
+  current_model: string;
+  recommended_model: string;
+  current_cost: CostBreakdown;
+  recommended_cost: CostBreakdown;
+  monthly_savings: number;
+  annual_savings: number;
+  recommendation_reason: string;
+  alternative_models: AlternativeModel[];
+  lever_breakdown: OptimizationLever[];
+}
+
+export interface AlternativeModel {
+  provider_id: string;
+  model_id: string;
+  display_name: string;
+  tier: string;
+  monthly_cost: number;
+  annual_cost: number;
+  input_price_per_million: number;
+  output_price_per_million: number;
+  tradeoffs: string[];
+}
+
+export interface OptimizeResponse {
+  current_monthly_total: number;
+  recommended_monthly_total: number;
+  monthly_savings: number;
+  annual_savings: number;
+  workload_results: WorkloadOptimizationResult[];
+  assumptions: string[];
+  pricing_sources: string[];
+}
+
+export interface ApiError {
+  detail: string;
+}
+
+// Form persistence types
+export interface StoredWorkloadData {
+  version: number;
+  workloads: WorkloadItem[];
+  updated_at: string;
+}

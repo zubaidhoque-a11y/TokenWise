@@ -1,6 +1,7 @@
 # Application
 from pydantic_settings import BaseSettings
 from typing import Optional
+from pydantic import ConfigDict
 
 class Settings(BaseSettings):
     APP_NAME: str = "TokenWise"
@@ -34,8 +35,9 @@ class Settings(BaseSettings):
     # LLM spending protection
     MAX_DAILY_LLM_COST_USD: float = 5.0
 
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
+    model_config = ConfigDict(
+        env_file = ".env",
+        case_sensitive = True,
+    )
 
 settings = Settings()

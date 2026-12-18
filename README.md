@@ -16,7 +16,7 @@ TokenWise helps developers, startups, and engineering teams understand their mon
 ## Tech Stack
 
 **Frontend**
-- React 19 + TypeScript (strict)
+- React 19 + TypeScript (strict mode)
 - Vite 8
 - Tailwind CSS 3 + shadcn/ui
 - React Router 7
@@ -88,6 +88,7 @@ TokenWise/
 │   │   ├── models/     # SQLAlchemy models
 │   │   └── schemas/    # Pydantic schemas
 │   ├── alembic/        # Database migrations
+│   ├── tests/          # Pytest tests
 │   └── ...
 ├── .github/workflows/  # CI/CD
 └── docs/               # Documentation (13 required files)
@@ -110,6 +111,40 @@ Required documentation files (per assignment):
 11. `CUSTOMER_CONVERSATIONS.md` — Customer interviews
 12. `LANDING_COPY.md` — Landing page copy
 13. `METRICS.md` — Success metrics
+
+## Phase 2 Implementation Status
+
+### Completed
+- ✅ Workload input form at `/analyze` with multi-line support
+- ✅ Provider selection (6 providers: OpenAI, Anthropic, Google, Mistral, DeepSeek, Groq)
+- ✅ Model selection with dynamic filtering by provider
+- ✅ All required workload fields (requests, tokens, task type, quality, optimization settings)
+- ✅ Form validation with React Hook Form + Zod
+- ✅ localStorage persistence across reloads
+- ✅ Add/duplicate/remove/clear workload lines
+- ✅ Model catalog with 14 verified models
+- ✅ Official pricing sources documented in `PRICING_SOURCES.md`
+- ✅ Model quality tiers documented in `MODEL_TIERS.md`
+- ✅ Deterministic cost engine with all optimization levers:
+  - Baseline cost calculation
+  - Model substitution (quality-compatible)
+  - Prompt caching (80% hit rate assumption)
+  - Batch processing (provider-specific discounts)
+  - Model routing (traffic split by quality requirement)
+  - Committed capacity (20% assignment assumption)
+- ✅ Double-counting prevention via sequential lever application
+- ✅ API endpoints:
+  - `GET /api/v1/models` — Full model catalog
+  - `POST /api/v1/optimize` — Cost optimization
+- ✅ Results view with summary cards, charts (Recharts), comparison tables
+- ✅ 36 automated backend tests (28 cost engine + 7 API + 1 health)
+- ✅ Frontend TypeScript strict mode, lint, and build passing
+
+### In Progress / Next Phase
+- ⏳ AI natural-language workload extraction (Phase 3)
+- ⏳ Lead capture and email delivery (Phase 3)
+- ⏳ Shareable public reports with OG images (Phase 3)
+- ⏳ Full dashboard with detailed visualizations (Phase 3)
 
 ## License
 
