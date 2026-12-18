@@ -1,0 +1,41 @@
+# Application
+from pydantic_settings import BaseSettings
+from typing import Optional
+
+class Settings(BaseSettings):
+    APP_NAME: str = "TokenWise"
+    APP_ENV: str = "development"
+    DEBUG: bool = True
+    API_V1_PREFIX: str = "/api/v1"
+
+    # Database
+    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/tokenwise"
+
+    # Supabase
+    SUPABASE_URL: Optional[str] = None
+    SUPABASE_SERVICE_KEY: Optional[str] = None
+
+    # Groq
+    GROQ_API_KEY: Optional[str] = None
+    GROQ_MODEL: str = "llama-3.3-70b-versatile"
+
+    # Resend
+    RESEND_API_KEY: Optional[str] = None
+    EMAIL_FROM: str = "onboarding@tokenwise.example"
+
+    # Security
+    SECRET_KEY: str = "dev-secret-change-in-production"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+
+    # Rate limiting
+    RATE_LIMIT_REQUESTS: int = 100
+    RATE_LIMIT_WINDOW_SECONDS: int = 60
+
+    # LLM spending protection
+    MAX_DAILY_LLM_COST_USD: float = 5.0
+
+    class Config:
+        env_file = ".env"
+        case_sensitive = True
+
+settings = Settings()
