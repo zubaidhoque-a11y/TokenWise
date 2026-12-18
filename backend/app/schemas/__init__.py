@@ -58,6 +58,41 @@ class OptimizeRequest(BaseModel):
     workloads: List[WorkloadItem] = Field(min_length=1)
 
 
+# AI Intake Schemas
+class IntakeWorkloadItem(BaseModel):
+    """Workload item as extracted by AI (may have optional fields for review)."""
+    provider: str
+    model: str
+    monthly_requests: Optional[int] = Field(default=None, ge=0)
+    avg_input_tokens: Optional[int] = Field(default=None, ge=0)
+    avg_output_tokens: Optional[int] = Field(default=None, ge=0)
+    task_type: str
+    quality_requirement: str
+    repeated_prefix_percentage: int = Field(default=0, ge=0, le=100)
+    batch_eligible_percentage: int = Field(default=0, ge=0, le=100)
+    inferred_fields: List[str] = Field(default_factory=list)
+    needs_confirmation: List[str] = Field(default_factory=list)
+
+    @field_validator("monthly_requests", "avg_input_tokens", "avg_output_tokens")
+    @classmethod
+    def validate_non_negative(cls, v: Optional[int]) -> Optional[int]:
+        if v is not None and v < 0:
+            raise ValueError("Value must be non-negative")
+        return v
+
+
+class IntakeParseRequest(BaseModel):
+    description: str = Field(min_length=10, max_length=5000)
+    provider_preference: Optional[str] = None
+
+
+class IntakeParseResponse(BaseModel):
+    workloads: List[IntakeWorkloadItem]
+    missing_information: List[str]
+    assumptions: List[str]
+    requires_user_review: bool
+
+
 class ModelInfo(BaseModel):
     provider_id: str
     provider_name: str

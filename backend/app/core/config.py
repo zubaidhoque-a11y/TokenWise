@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     # Groq
     GROQ_API_KEY: Optional[str] = None
     GROQ_MODEL: str = "llama-3.3-70b-versatile"
+    AI_PROVIDER: str = "groq"
+    AI_REQUEST_TIMEOUT_SECONDS: int = 30
 
     # Resend
     RESEND_API_KEY: Optional[str] = None

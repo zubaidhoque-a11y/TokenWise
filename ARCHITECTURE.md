@@ -1,6 +1,6 @@
 # TokenWise — System Architecture
 
-**Version:** 0.2.0 (Phase 2 Complete)
+**Version:** 0.3.0 (Phase 3 Complete)
 **Last Updated:** 2025-01-15
 
 ## Overview
@@ -33,14 +33,24 @@ TokenWise is a full-stack web application for LLM cost optimization. This docume
 │  │  API Routes  │  │  Cost Engine │  │  Model Catalog       │  │
 │  │  /models     │──▶│  Services    │──▶│  (JSON file)         │  │
 │  │  /optimize   │  │              │  │                      │  │
-│  └──────────────┘  └──────┬───────┘  └──────────────────────┘  │
-│                           │                                     │
-│              ┌────────────┼────────────┐                        │
-│              ▼            ▼            ▼                        │
-│        ┌──────────┐ ┌──────────┐ ┌──────────┐                 │
-│        │ Pricing  │ │ Caching  │ │ Batch    │  ...             │
-│        │ Service  │ │ Service  │ │ Service  │                 │
-│        └──────────┘ └──────────┘ └──────────┘                 │
+│  │  /intake/    │  └──────┬───────┘  └──────────────────────┘  │
+│  │    parse     │         │                                     │
+│  └──────┬───────┘         │              ┌────────────────┐     │
+│         │                 └─────────────▶│  AI Services   │     │
+│         │                                │  (Groq LLM)    │     │
+│         │                                └────────────────┘     │
+│         │                                                     │
+│  ┌──────▼───────┐  ┌──────────────┐  ┌──────────────────────┐  │
+│  │  AI Intake   │  │  Pricing     │  │  Caching             │  │
+│  │  Service     │  │  Service     │  │  Service             │  │
+│  └──────────────┘  └──────────────┘  └──────────────────────┘  │
+│                                                                 │
+│              ┌────────────┐ ┌──────────┐ ┌──────────┐          │
+│              ▼            ▼            ▼            ▼          │
+│        ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐     │
+│        │ Batch    │ │ Routing  │ │ Capacity │ │ Optimizer │     │
+│        │ Service  │ │ Service  │ │ Service  │ │          │     │
+│        └──────────┘ └──────────┘ └──────────┘ └──────────┘     │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -120,6 +130,22 @@ backend/app/
 └── main.py              # FastAPI app factory
 ```
 
+├── models/              # SQLAlchemy ORM models (pending)
+└── main.py              # FastAPI app factory
+```
+
+### AI Services Module Structure (Phase 3)
+
+```
+backend/app/services/ai/           # AI integration layer
+├── client.py          # Groq API client with error handling
+├── intake_service.py  # Business logic for workload extraction
+├── parser.py          # Response parsing & validation
+├── prompts.py         # System prompt, user prompt template, schema
+├── exceptions.py      # AI-specific exception hierarchy
+└── __init__.py        # Public API exports
+```
+
 ### Data Flow (Backend)
 
 #### `GET /api/v1/models`
@@ -142,6 +168,121 @@ backend/app/
    e. Track incremental savings at each step
 3. Aggregate totals across workloads
 4. Return `OptimizeResponse` with full breakdown
+
+#### `POST /api/v1/intake/parse` (Phase 3)
+1. Validate request with `IntakeParseRequest` schema (description length 10-5000 chars)
+2. Call `IntakeService.extract_workloads()`:
+   a. Build system + user prompts with description
+   b. Call Groq API via `GroqClient.complete()`
+   c. Parse JSON response via `parser.parse_workload_extraction()`
+   d. Validate against model catalog (provider + model must exist)
+   e. Validate numeric ranges and enums
+   f. Mark inferred/confirmation/missing fields
+3. Return `IntakeParseResponse` with workloads, missing_info, assumptions
+4. **No cost calculations** — AI only extracts structure
+
+### Natural Language Intake Flow (Phase 3)
+
+```
+┌─────────────┐     ┌──────────────┐     ┌──────────────────┐
+│  User       │────▶│  Frontend    │────▶│  POST /api/v1/   │
+│  describes  │     │  (AIWorkload │     │  intake/parse    │
+│  workload   │     │   Intake)    │     │                  │
+└─────────────┘     └──────────────┘     └────────┬─────────┘
+                                                  │
+                    ┌─────────────────────────────┘
+                    ▼
+           ┌──────────────────┐
+           │  IntakeService   │
+           │  .extract_       │
+           │  workloads()     │
+           └────────┬─────────┘
+                    │
+        ┌───────────┼───────────┐
+        ▼           ▼           ▼
+   ┌────────┐ ┌──────────┐ ┌──────────┐
+   │ Prompt │ │  Groq    │ │ Parser   │
+   │ Builder│ │  Client  │ │ Validator│
+   └────────┘ └──────────┘ └────────┘
+        │           │           │
+        └───────────┼───────────┘
+                    ▼
+           ┌──────────────────┐
+           │  Validate against│
+           │  model catalog   │
+           │  (pricing.py)    │
+           └────────┬─────────┘
+                    │
+                    ▼
+           ┌──────────────────┐
+           │  Return          │
+           │  IntakeParse     │
+           │  Response        │
+           └──────────────────┘
+                    │
+                    ▼
+           ┌──────────────────┐
+           │  Frontend Review │
+           │  (Extracted      │
+           │   Workload       │
+           │   Review)        │
+           └────────┬─────────┘
+                    │
+          ┌─────────┴─────────┐
+          ▼                   ▼
+    User edits           User confirms
+    fields               workloads
+          │                   │
+          └─────────┬─────────┘
+                    ▼
+           ┌──────────────────┐
+           │  POST /api/v1/   │
+           │  optimize        │
+           │  (deterministic  │
+           │   cost engine)   │
+           └──────────────────┘
+```
+
+### AI vs Deterministic Responsibilities
+
+| Responsibility | Component | Reason |
+|----------------|-----------|--------|
+| Extract provider/model names | AI (Groq) | Natural language understanding |
+| Extract request volumes | AI (Groq) | Natural language understanding |
+| Extract token counts | AI (Groq) | Natural language understanding |
+| Infer task type | AI (Groq) | Context understanding |
+| Infer quality requirement | AI (Groq) | Context understanding |
+| Validate model exists in catalog | Python (parser) | Deterministic, authoritative |
+| Validate numeric ranges | Python (parser) | Deterministic, authoritative |
+| Calculate baseline cost | Python (calculator) | Verified pricing, no LLM math |
+| Apply optimization levers | Python (optimizer) | Sequential, no double-counting |
+| Calculate savings | Python (optimizer) | Decimal precision, auditable |
+
+### AI Safety Controls
+
+- **Timeout**: 30 seconds (configurable via `AI_REQUEST_TIMEOUT_SECONDS`)
+- **Max description length**: 5000 characters
+- **Min description length**: 10 characters
+- **Max workloads per request**: 10
+- **Output token limit**: 2048
+- **Temperature**: 0.0 (deterministic extraction)
+- **Response format**: JSON object (enforced via API parameter)
+- **No retries** on AI failure — fail fast, show error, allow manual fallback
+- **API key**: Server-side only (`GROQ_API_KEY` in backend `.env`)
+- **Spending cap**: Documented $5/day via `MAX_DAILY_LLM_COST_USD` (monitored, not hard-enforced)
+
+### Error Handling & Fallback
+
+| Error Type | HTTP Status | Frontend Behavior |
+|------------|-------------|-------------------|
+| Invalid description | 400 | Show error, allow retry |
+| AI not configured | 503 | Show config message, allow manual entry |
+| AI timeout | 408 | Show timeout, allow retry |
+| Rate limited | 429 | Show wait message, allow retry |
+| Provider unavailable | 503 | Show unavailable, allow manual entry |
+| Invalid AI response | 500 | Show error, allow manual entry |
+
+**Manual entry always works** — does not depend on AI provider.
 
 ## Cost Engine Design
 

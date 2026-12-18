@@ -1,14 +1,16 @@
 // Analyze Page - Main workload analysis page
 "use client";
 
-import { useState, useEffect } from "react";
-import { ArrowLeft, BarChart3, Trash2, RefreshCw } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { ArrowLeft, BarChart3, Trash2, RefreshCw, Sparkles, Edit3 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { WorkloadForm } from "@/components/analyze/WorkloadForm";
 import { OptimizationResults } from "@/components/analyze/OptimizationResults";
+import { AIWorkloadIntake } from "@/components/analyze/AIWorkloadIntake";
+import { ExtractedWorkloadReview } from "@/components/analyze/ExtractedWorkloadReview";
 import { useWorkloadPersistence } from "@/hooks/useWorkloadPersistence";
 import { fetchModels, optimizeWorkload } from "@/services/api";
-import type { ModelInfo, WorkloadItem, OptimizeResponse } from "@/types/workload";
+import type { ModelInfo, WorkloadItem, OptimizeResponse, IntakeParseResponse } from "@/types/workload";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,6 +20,9 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+
+export type InputMode = "ai" | "manual";
 
 export function AnalyzePage() {
   const [models, setModels] = useState<ModelInfo[]>([]);
@@ -25,9 +30,12 @@ export function AnalyzePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [results, setResults] = useState<OptimizeResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [inputMode, setInputMode] = useState<InputMode>("ai");
+  const [extraction, setExtraction] = useState<IntakeParseResponse | null>(null);
+  const [showReview, setShowReview] = useState(false);
 
   const {
-    workloads,
+    workloads: persistedWorkloads,
     isLoaded,
     clearAllWorkloads,
     clearStorage,
@@ -41,31 +49,63 @@ export function AnalyzePage() {
       .finally(() => setIsLoadingModels(false));
   }, []);
 
-  const handleSubmit = async (workloadData: WorkloadItem[]) => {
+  const handleSubmit = useCallback(async (workloadData: WorkloadItem[]) => {
     setIsSubmitting(true);
     setError(null);
     try {
       const response = await optimizeWorkload({ workloads: workloadData });
       setResults(response);
+      setShowReview(false);
+      setExtraction(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Optimization failed");
     } finally {
       setIsSubmitting(false);
     }
-  };
+  }, []);
 
-  const handleNewAnalysis = () => {
+  const handleNewAnalysis = useCallback(() => {
     setResults(null);
     setError(null);
-  };
+    setInputMode("ai");
+    setShowReview(false);
+    setExtraction(null);
+  }, []);
 
-  const handleClearAll = () => {
+  const handleTabChange = useCallback((value: string) => {
+    setInputMode(value as InputMode);
+  }, []);
+
+  const handleClearAll = useCallback(() => {
     if (window.confirm("Are you sure you want to clear all workloads and saved data?")) {
       clearAllWorkloads();
       clearStorage();
       setResults(null);
+      setExtraction(null);
+      setShowReview(false);
     }
-  };
+  }, [clearAllWorkloads, clearStorage]);
+
+  const handleAIExtractionComplete = useCallback((extractionResult: IntakeParseResponse) => {
+    setExtraction(extractionResult);
+    setShowReview(true);
+  }, []);
+
+  const handleSwitchToManual = useCallback(() => {
+    setInputMode("manual");
+    setShowReview(false);
+    setExtraction(null);
+  }, []);
+
+  const handleBackToAI = useCallback(() => {
+    setShowReview(false);
+    setExtraction(null);
+    setInputMode("ai");
+  }, []);
+
+  const handleReviewConfirm = useCallback((workloadData: WorkloadItem[]) => {
+    handleSubmit(workloadData);
+  }, [handleSubmit]);
 
   if (!isLoaded) {
     return (
@@ -74,6 +114,15 @@ export function AnalyzePage() {
       </div>
     );
   }
+
+  const providerOptions = [
+    { value: "openai", label: "OpenAI" },
+    { value: "anthropic", label: "Anthropic" },
+    { value: "google", label: "Google Gemini" },
+    { value: "mistral", label: "Mistral AI" },
+    { value: "deepseek", label: "DeepSeek" },
+    { value: "groq", label: "Groq (Llama)" },
+  ];
 
   return (
     <div className="min-h-screen bg-background">
@@ -136,45 +185,81 @@ export function AnalyzePage() {
 
           {!isLoadingModels && (
             <>
-              {/* Workload Form */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Workload Input</CardTitle>
-                  <CardDescription>
-                    Add one or more workload lines. Each line represents a model you're currently using.
-                    Your data is saved locally and persists across page reloads.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <WorkloadForm
-                    models={models}
-                    onSubmit={handleSubmit}
-                    isSubmitting={isSubmitting}
-                  />
-                  {workloads.length > 0 && (
-                    <div className="mt-4 flex items-center gap-4">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleClearAll}
-                        disabled={isSubmitting}
-                      >
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Clear All
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {}}
-                        disabled={isSubmitting}
-                      >
-                        <RefreshCw className="mr-2 h-4 w-4" />
-                        Reset to Defaults
-                      </Button>
-                    </div>
+              {/* Tab Navigation */}
+              <Tabs value={inputMode} onValueChange={handleTabChange} className="w-full">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="ai" className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4" />
+                    Describe with AI
+                  </TabsTrigger>
+                  <TabsTrigger value="manual" className="flex items-center gap-2">
+                    <Edit3 className="h-4 w-4" />
+                    Manual Entry
+                  </TabsTrigger>
+                </TabsList>
+
+                {/* AI Description Tab */}
+                <TabsContent value="ai" className="mt-4">
+                  {showReview && extraction ? (
+                    <ExtractedWorkloadReview
+                      extraction={extraction}
+                      models={models}
+                      onConfirm={handleReviewConfirm}
+                      onBack={handleBackToAI}
+                      isSubmitting={isSubmitting}
+                    />
+                  ) : (
+                    <AIWorkloadIntake
+                      onExtractionComplete={handleAIExtractionComplete}
+                      onSwitchToManual={handleSwitchToManual}
+                      providerOptions={providerOptions}
+                      isProcessing={isSubmitting}
+                    />
                   )}
-                </CardContent>
-              </Card>
+                </TabsContent>
+
+                {/* Manual Entry Tab */}
+                <TabsContent value="manual" className="mt-4">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Workload Input</CardTitle>
+                      <CardDescription>
+                        Add one or more workload lines. Each line represents a model you're currently using.
+                        Your data is saved locally and persists across page reloads.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <WorkloadForm
+                        models={models}
+                        onSubmit={handleSubmit}
+                        isSubmitting={isSubmitting}
+                      />
+                      {persistedWorkloads.length > 0 && (
+                        <div className="mt-4 flex items-center gap-4">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleClearAll}
+                            disabled={isSubmitting}
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Clear All
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {}}
+                            disabled={isSubmitting}
+                          >
+                            <RefreshCw className="mr-2 h-4 w-4" />
+                            Reset to Defaults
+                          </Button>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+              </Tabs>
 
               {/* Results */}
               {results && (

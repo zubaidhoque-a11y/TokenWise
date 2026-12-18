@@ -8,12 +8,13 @@ This document describes the automated test suite for TokenWise.
 
 | Test Suite | Tests | Status |
 |---|---:|:---|
-| Backend Cost Engine | 28 | ✅ Passing |
+| Backend Cost Engine | 35 | ✅ Passing |
 | Backend API | 7 | ✅ Passing |
 | Backend Health | 1 | ✅ Passing |
-| **Total Backend** | **36** | ✅ **All Passing** |
+| Backend AI Intake | 46 | ✅ Passing |
+| **Total Backend** | **89** | ✅ **All Passing** |
 | Frontend TypeCheck | — | ✅ Passing |
-| Frontend Lint | — | ✅ Passing (2 warnings) |
+| Frontend Lint | — | ✅ Passing (1 warning) |
 | Frontend Build | — | ✅ Passing |
 
 ## Backend Tests (pytest)
@@ -29,7 +30,7 @@ This document describes the automated test suite for TokenWise.
 #### `test_health.py` (1 test)
 - `test_health_endpoint` — Verifies `GET /api/v1/health` returns 200 with correct schema
 
-#### `test_cost_engine.py` (28 tests)
+#### `test_cost_engine.py` (35 tests)
 
 **Pricing Service (6 tests)**
 - `test_get_model_by_id_existing` — Retrieves known model
@@ -62,13 +63,20 @@ This document describes the automated test suite for TokenWise.
 **Committed Capacity (1 test)**
 - `test_calculate_capacity_savings` — Applies 20% discount assumption
 
-**Optimizer (6 tests)**
+**Optimizer (13 tests)**
 - `test_optimize_workload_basic` — Full optimization pipeline works
 - `test_optimize_workload_already_optimal` — Handles cheapest model gracefully
 - `test_optimize_workload_zero_requests` — Zero requests = zero cost
 - `test_optimize_workload_zero_tokens` — Zero tokens = zero cost
 - `test_optimize_multiple_workloads` — Processes multiple workloads independently
 - `test_prevents_double_counting` — **Critical**: Lever savings sum equals total savings
+- `test_combined_caching_and_batching` — Caching and batching work together without double-counting
+- `test_routing_and_model_substitution_interaction` — Routing works after model substitution
+- `test_committed_capacity_interaction` — Committed capacity applies to final running cost
+- `test_unsupported_model_handling` — Unsupported models handled gracefully
+- `test_zero_volume_workload` — Workload with zero requests returns zero costs
+- `test_quality_compatibility_frontier_only` — must_stay_frontier only allows frontier models
+- `test_quality_compatibility_cheapest_that_works` — cheapest_that_works allows all tiers
 
 **Validation (3 tests)**
 - `test_invalid_workload_rejected` — Negative requests rejected
@@ -83,6 +91,62 @@ This document describes the automated test suite for TokenWise.
 - `test_optimize_negative_values` — Returns 422 for negative values
 - `test_optimize_invalid_percentage` — Returns 422 for percentage > 100
 - `test_optimize_multiple_workloads` — Handles multiple workloads correctly
+
+#### `test_ai_intake.py` (46 tests)
+
+**GroqClient (7 tests)**
+- `test_complete_success` — Successful completion with valid JSON response
+- `test_complete_missing_api_key` — Raises AIConfigurationError when key missing
+- `test_complete_timeout` — Raises AITimeoutError on httpx.TimeoutException
+- `test_complete_rate_limit` — Raises AIRateLimitError on 429 status
+- `test_complete_invalid_key` — Raises AIProviderError with status 401
+- `test_complete_server_error` — Raises AIProviderError on 500 status
+- `test_complete_invalid_json` — Raises AIInvalidResponseError on malformed JSON
+- `test_complete_malformed_response` — Raises AIInvalidResponseError on empty choices
+
+**IntakeService (22 tests)**
+- `test_extract_workloads_success` — Single workload extraction with all fields
+- `test_extract_workloads_multiple` — Two workloads from one description
+- `test_extract_workloads_missing_provider` — Marks provider as inferred/confirmation
+- `test_extract_workloads_missing_model` — Marks model as needs_confirmation
+- `test_extract_workloads_missing_requests` — Handles null monthly_requests
+- `test_extract_workloads_missing_tokens` — Handles null input/output tokens
+- `test_extract_workloads_inferred_values` — Correctly marks inferred_fields
+- `test_extract_workloads_ambiguous_values` — Correctly marks needs_confirmation
+- `test_extract_workloads_invalid_provider` — Rejects unknown provider
+- `test_extract_workloads_invalid_json` — Propagates AIInvalidResponseError
+- `test_extract_workloads_invalid_model` — Rejects model not in catalog
+- `test_extract_workloads_negative_values` — Rejects negative request count
+- `test_extract_workloads_invalid_percentage` — Rejects percentage > 100
+- `test_extract_workloads_empty_description` — Rejects empty string
+- `test_extract_workloads_short_description` — Rejects < 10 chars
+- `test_extract_workloads_long_description` — Rejects > 5000 chars
+- `test_extract_workloads_missing_api_key` — Raises AIConfigurationError
+- `test_extract_workloads_provider_timeout` — Raises AITimeoutError
+- `test_extract_workloads_provider_rate_limit` — Raises AIRateLimitError
+- `test_extract_workloads_provider_unavailable` — Raises AIProviderError
+- `test_extract_and_prepare_optimization` — Converts to WorkloadItem format
+
+**Parser (8 tests)**
+- `test_parse_workload_extraction_valid` — Parses valid extraction correctly
+- `test_parse_workload_extraction_missing_keys` — Rejects missing top-level keys
+- `test_parse_workload_extraction_empty_workloads` — Rejects empty workloads array
+- `test_parse_workload_extraction_invalid_provider` — Rejects unknown provider
+- `test_parse_workload_extraction_invalid_model` — Rejects model not in catalog
+- `test_parse_workload_extraction_negative_values` — Rejects negative values
+- `test_parse_workload_extraction_invalid_percentage` — Rejects percentage > 100
+- `test_convert_to_workload_items_complete` — Converts complete workloads
+- `test_convert_to_workload_items_incomplete` — Skips incomplete workloads
+- `test_convert_to_workload_items_mixed` — Handles mix of complete/incomplete
+
+**Intake API (6 tests)**
+- `test_parse_endpoint_success` — Returns 200 with extracted workloads
+- `test_parse_endpoint_validation_error` — Returns 400 for business logic validation
+- `test_parse_endpoint_missing_api_key` — Returns 503 when AI not configured
+- `test_parse_endpoint_timeout` — Returns 408 on AI timeout
+- `test_parse_endpoint_rate_limit` — Returns 429 on rate limit
+- `test_parse_endpoint_invalid_response` — Returns 500 on invalid AI response
+- `test_parse_endpoint_provider_unavailable` — Returns 503 on provider error
 
 ### Running Tests
 
@@ -117,6 +181,10 @@ python3 -m pytest tests/ -v
 | Valid optimization request | ✅ | `test_optimize_valid_request` |
 | Invalid optimization request | ✅ | 400/422 responses |
 | Health endpoint | ✅ | `test_health_endpoint` |
+| AI workload extraction | ✅ | `test_ai_intake.py` (46 tests) |
+| AI provider error handling | ✅ | All error types tested |
+| AI response validation | ✅ | Catalog, range, enum validation |
+| Intake API error mapping | ✅ | Correct HTTP status codes |
 
 ## Frontend Tests
 
@@ -134,6 +202,18 @@ python3 -m pytest tests/ -v
 5. localStorage persistence and restore
 6. Successful calculation flow
 7. Error handling display
+8. AI intake description input
+9. Example description selection
+10. Loading state during AI extraction
+11. Successful extraction display
+12. Extraction error handling
+13. Retry behavior
+14. Editable extracted fields
+15. Inferred-field indicators
+16. Missing-information indicators
+17. Manual fallback
+18. Preservation of existing workloads
+19. User confirmation before optimization
 
 ## CI/CD
 
@@ -145,7 +225,7 @@ GitHub Actions workflow (`.github/workflows/ci.yml`) runs:
 ## Quality Gates
 
 All merges require:
-- ✅ 36 backend tests passing
+- ✅ 89 backend tests passing
 - ✅ Frontend TypeScript strict check (0 errors)
 - ✅ Frontend lint (0 errors, warnings allowed)
 - ✅ Frontend production build succeeds

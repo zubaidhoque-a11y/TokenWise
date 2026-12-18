@@ -57,6 +57,33 @@ export interface OptimizeRequest {
   workloads: WorkloadItem[];
 }
 
+// AI Intake Types
+export interface IntakeWorkloadItem {
+  provider: string;
+  model: string;
+  monthly_requests: number | null;
+  avg_input_tokens: number | null;
+  avg_output_tokens: number | null;
+  task_type: string;
+  quality_requirement: string;
+  repeated_prefix_percentage: number;
+  batch_eligible_percentage: number;
+  inferred_fields: string[];
+  needs_confirmation: string[];
+}
+
+export interface IntakeParseRequest {
+  description: string;
+  provider_preference?: string;
+}
+
+export interface IntakeParseResponse {
+  workloads: IntakeWorkloadItem[];
+  missing_information: string[];
+  assumptions: string[];
+  requires_user_review: boolean;
+}
+
 export interface CostBreakdown {
   input_token_cost: number;
   output_token_cost: number;

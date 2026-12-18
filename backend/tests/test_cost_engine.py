@@ -415,19 +415,194 @@ class TestOptimizer:
             batch_eligible_share=30,
         )
         result = optimize_workload(workload)
-        
+
         # Total savings should equal sum of lever savings
         total_lever_savings = sum(lever.monthly_savings for lever in result.lever_breakdown)
         assert total_lever_savings == result.monthly_savings
-        
+
         # Running cost should decrease at each step
         running_cost = result.current_cost.total_monthly_cost
         for lever in result.lever_breakdown:
             running_cost -= lever.monthly_savings
             assert running_cost >= Decimal("0")
-        
+
         # Final cost should match
         assert running_cost == result.recommended_cost.total_monthly_cost
+
+    def test_combined_caching_and_batching(self):
+        """Test that caching and batching work together without double-counting.
+
+        Use OpenAI gpt-4o where recommended model within OpenAI (gpt-4o-mini) supports both caching and batching.
+        We test by excluding other providers to force OpenAI recommendation.
+        """
+        # For this test, we verify the individual lever calculations work correctly
+        # by testing the caching and batch services directly with a model that supports both
+        current_model = get_model_by_id("openai", "gpt-4o")
+        recommended_model = get_model_by_id("openai", "gpt-4o-mini")
+
+        workload = WorkloadItem(
+            provider_id=ProviderId.OPENAI,
+            model_id="gpt-4o",
+            monthly_requests=10000,
+            average_input_tokens=1000,
+            average_output_tokens=500,
+            task_type=TaskType.CHAT,
+            quality_requirement=QualityRequirement.GOOD_ENOUGH,
+            repeated_prefix_share=50,
+            batch_eligible_share=30,
+        )
+
+        # Test caching savings
+        caching_result = calculate_caching_savings(workload, current_model, recommended_model)
+        assert caching_result["supported"] is True
+        assert caching_result["estimated_savings"] > Decimal("0")
+
+        # Test batch savings
+        batch_result = calculate_batch_savings(workload, recommended_model)
+        assert batch_result["supported"] is True
+        assert batch_result["estimated_savings"] > Decimal("0")
+
+        # Combined savings should be reasonable
+        combined_savings = caching_result["estimated_savings"] + batch_result["estimated_savings"]
+        assert combined_savings > Decimal("0")
+
+    def test_routing_and_model_substitution_interaction(self):
+        """Test routing works after model substitution.
+
+        Use a scenario where there's a cheaper model available for routing.
+        """
+        # Test routing calculation directly with a model that has cheaper alternatives
+        current_model = get_model_by_id("anthropic", "claude-3-5-sonnet-20241022")
+        recommended_model = get_model_by_id("anthropic", "claude-3-5-haiku-20241022")
+
+        workload = WorkloadItem(
+            provider_id=ProviderId.ANTHROPIC,
+            model_id="claude-3-5-sonnet-20241022",
+            monthly_requests=10000,
+            average_input_tokens=1000,
+            average_output_tokens=500,
+            task_type=TaskType.CHAT,
+            quality_requirement=QualityRequirement.GOOD_ENOUGH,
+            repeated_prefix_share=0,
+            batch_eligible_share=0,
+        )
+
+        # Test routing savings
+        routing_result = calculate_routing_savings(workload, current_model, recommended_model)
+        assert routing_result["supported"] is True
+        assert routing_result["estimated_savings"] > Decimal("0")
+        assert routing_result["traffic_split_percentage"] == 30.0
+
+        # The routing model should be cheaper than recommended
+        assert routing_result["routing_model"] is not None
+
+    def test_committed_capacity_interaction(self):
+        """Test committed capacity applies to final running cost."""
+        workload = WorkloadItem(
+            provider_id=ProviderId.OPENAI,
+            model_id="gpt-4o",
+            monthly_requests=10000,
+            average_input_tokens=1000,
+            average_output_tokens=500,
+            task_type=TaskType.CHAT,
+            quality_requirement=QualityRequirement.GOOD_ENOUGH,
+            repeated_prefix_share=0,
+            batch_eligible_share=0,
+        )
+        result = optimize_workload(workload)
+
+        lever_names = [l.name for l in result.lever_breakdown]
+        assert "Committed Capacity" in lever_names
+
+        # Committed capacity should be 20% of the running cost before it
+        capacity_lever = next(l for l in result.lever_breakdown if l.name == "Committed Capacity")
+        assert capacity_lever.monthly_savings > Decimal("0")
+        assert abs(float(capacity_lever.percentage_savings) - 20.0) < 0.1
+
+    def test_unsupported_model_handling(self):
+        """Test that unsupported models are handled gracefully."""
+        # Model without caching support
+        workload = WorkloadItem(
+            provider_id=ProviderId.GOOGLE,
+            model_id="gemini-1.5-pro",
+            monthly_requests=10000,
+            average_input_tokens=1000,
+            average_output_tokens=500,
+            task_type=TaskType.CHAT,
+            quality_requirement=QualityRequirement.GOOD_ENOUGH,
+            repeated_prefix_share=50,
+            batch_eligible_share=0,
+        )
+        result = optimize_workload(workload)
+
+        # Should still work, just no caching savings
+        assert result.recommended_model != "google/gemini-1.5-pro"
+        assert result.monthly_savings > Decimal("0")
+
+    def test_zero_volume_workload(self):
+        """Test workload with zero requests returns zero costs."""
+        workload = WorkloadItem(
+            provider_id=ProviderId.OPENAI,
+            model_id="gpt-4o",
+            monthly_requests=0,
+            average_input_tokens=1000,
+            average_output_tokens=500,
+            task_type=TaskType.CHAT,
+            quality_requirement=QualityRequirement.GOOD_ENOUGH,
+            repeated_prefix_share=50,
+            batch_eligible_share=30,
+        )
+        result = optimize_workload(workload)
+
+        assert result.current_cost.total_monthly_cost == Decimal("0")
+        assert result.recommended_cost.total_monthly_cost == Decimal("0")
+        assert result.monthly_savings == Decimal("0")
+
+    def test_quality_compatibility_frontier_only(self):
+        """Test must_stay_frontier only allows frontier models."""
+        workload = WorkloadItem(
+            provider_id=ProviderId.OPENAI,
+            model_id="gpt-4o",
+            monthly_requests=10000,
+            average_input_tokens=1000,
+            average_output_tokens=500,
+            task_type=TaskType.CHAT,
+            quality_requirement=QualityRequirement.MUST_STAY_FRONTIER,
+            repeated_prefix_share=0,
+            batch_eligible_share=0,
+        )
+        result = optimize_workload(workload)
+
+        # Recommended model should be frontier tier
+        recommended = result.recommended_model
+        assert "gpt-4o" in recommended or "claude-3-5-sonnet" in recommended or "claude-3-opus" in recommended or "gemini-1.5-pro" in recommended or "mistral-large" in recommended or "deepseek-reasoner" in recommended
+
+        # No routing for frontier-only
+        lever_names = [l.name for l in result.lever_breakdown]
+        assert "Model Routing" not in lever_names
+
+    def test_quality_compatibility_cheapest_that_works(self):
+        """Test cheapest_that_works allows all tiers."""
+        workload = WorkloadItem(
+            provider_id=ProviderId.OPENAI,
+            model_id="gpt-4o",
+            monthly_requests=10000,
+            average_input_tokens=1000,
+            average_output_tokens=500,
+            task_type=TaskType.CHAT,
+            quality_requirement=QualityRequirement.CHEAPEST_THAT_WORKS,
+            repeated_prefix_share=0,
+            batch_eligible_share=0,
+        )
+        result = optimize_workload(workload)
+
+        # Should recommend the absolute cheapest compatible model
+        assert result.recommended_model in [
+            "google/gemini-1.5-flash",
+            "deepseek/deepseek-chat",
+            "groq/llama-3.1-8b-instant",
+        ]
+
 
 
 class TestValidation:

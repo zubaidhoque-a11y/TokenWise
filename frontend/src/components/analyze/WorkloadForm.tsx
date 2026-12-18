@@ -1,7 +1,7 @@
 // Workload Input Form Component
 "use client";
 
-import { useState, useEffect } from "react";
+import { useMemo } from "react";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -83,10 +83,8 @@ const tierColors: Record<string, string> = {
 const workloadArraySchema = z.array(workloadItemSchema).min(1);
 
 export function WorkloadForm({ models, onSubmit, isSubmitting }: WorkloadFormProps) {
-  const [providerModels, setProviderModels] = useState<Record<string, ModelInfo[]>>({});
-
-  // Pre-compute models by provider
-  useEffect(() => {
+  // Pre-compute models by provider (derived state, no useEffect needed)
+  const providerModels = useMemo(() => {
     const byProvider: Record<string, ModelInfo[]> = {};
     for (const model of models) {
       if (!byProvider[model.provider_id]) {
@@ -94,7 +92,7 @@ export function WorkloadForm({ models, onSubmit, isSubmitting }: WorkloadFormPro
       }
       byProvider[model.provider_id].push(model);
     }
-    setProviderModels(byProvider);
+    return byProvider;
   }, [models]);
 
   const form = useForm<{ workloads: WorkloadItemForm[] }>({

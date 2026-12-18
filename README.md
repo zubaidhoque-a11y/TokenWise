@@ -140,11 +140,25 @@ Required documentation files (per assignment):
 - ✅ 36 automated backend tests (28 cost engine + 7 API + 1 health)
 - ✅ Frontend TypeScript strict mode, lint, and build passing
 
+## Phase 3 Implementation Status
+
+### Completed
+- ✅ AI natural-language workload intake at `/analyze` (AI tab)
+- ✅ Groq API integration for structured extraction (llama-3.3-70b-versatile)
+- ✅ System prompt + user prompt template with JSON schema in `PROMPTS.md`
+- ✅ Backend AI services: GroqClient, IntakeService, Parser, Prompts, Exceptions
+- ✅ API endpoint: `POST /api/v1/intake/parse` with validation & error mapping
+- ✅ Frontend: AIWorkloadIntake (description input + examples), ExtractedWorkloadReview (editable table with inferred/missing indicators)
+- ✅ Tab-based UI switching between AI Intake and Manual Entry
+- ✅ 46 automated backend AI intake tests (8 GroqClient + 21 IntakeService + 10 Parser + 7 IntakeAPI)
+- ✅ All 89 backend tests passing (43 Phase 1/2 + 46 Phase 3)
+- ✅ Frontend TypeScript strict mode, lint (1 warning), and production build passing
+- ✅ Deterministic cost engine remains unchanged — AI only extracts structure, never calculates costs
+
 ### In Progress / Next Phase
-- ⏳ AI natural-language workload extraction (Phase 3)
-- ⏳ Lead capture and email delivery (Phase 3)
-- ⏳ Shareable public reports with OG images (Phase 3)
-- ⏳ Full dashboard with detailed visualizations (Phase 3)
+- ⏳ Lead capture and email delivery
+- ⏳ Shareable public reports with OG images
+- ⏳ Full dashboard with detailed visualizations
 
 ## License
 

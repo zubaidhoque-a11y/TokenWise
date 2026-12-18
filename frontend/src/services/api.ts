@@ -5,6 +5,8 @@ import type {
   OptimizeRequest,
   OptimizeResponse,
   ApiError,
+  IntakeParseRequest,
+  IntakeParseResponse,
 } from "@/types/workload";
 
 const API_BASE = "/api/v1";
@@ -34,6 +36,17 @@ export async function optimizeWorkload(request: OptimizeRequest): Promise<Optimi
     body: JSON.stringify(request),
   });
   return handleResponse<OptimizeResponse>(response);
+}
+
+export async function parseIntake(request: IntakeParseRequest): Promise<IntakeParseResponse> {
+  const response = await fetch(`${API_BASE}/intake/parse`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(request),
+  });
+  return handleResponse<IntakeParseResponse>(response);
 }
 
 // Helper to get models for a specific provider
