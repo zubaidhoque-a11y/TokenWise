@@ -2,7 +2,7 @@
 
 This document describes the automated test suite for TokenWise.
 
-**Last Updated:** 2025-01-15
+**Last Updated:** 2026-12-19
 
 ## Test Overview
 
@@ -12,7 +12,8 @@ This document describes the automated test suite for TokenWise.
 | Backend API | 7 | ✅ Passing |
 | Backend Health | 1 | ✅ Passing |
 | Backend AI Intake | 46 | ✅ Passing |
-| **Total Backend** | **89** | ✅ **All Passing** |
+| Backend Phase 5 (Reports, Leads, Email) | 13 | ✅ Passing |
+| **Total Backend** | **102** | ✅ **All Passing** |
 | Frontend TypeCheck | — | ✅ Passing |
 | Frontend Lint | — | ✅ Passing (1 warning) |
 | Frontend Build | — | ✅ Passing |
@@ -148,6 +149,29 @@ This document describes the automated test suite for TokenWise.
 - `test_parse_endpoint_invalid_response` — Returns 500 on invalid AI response
 - `test_parse_endpoint_provider_unavailable` — Returns 503 on provider error
 
+#### `test_phase5.py` (13 tests)
+
+**Report Schemas (6 tests)**
+- `test_report_create_valid` — Valid report creation passes validation
+- `test_report_create_missing_title` — Missing title raises ValidationError
+- `test_report_create_negative_cost` — Negative cost raises ValidationError
+- `test_report_create_savings_percentage_out_of_range` — Percentage > 100 raises error
+- `test_report_create_savings_percentage_optional` — Savings percentage is optional
+
+**Lead Schemas (4 tests)**
+- `test_lead_create_valid` — Valid lead creation passes validation
+- `test_lead_create_invalid_email` — Invalid email raises ValidationError
+- `test_lead_create_missing_email` — Missing email raises ValidationError
+- `test_lead_create_missing_report_id` — Missing report_id raises ValidationError
+
+**Email Service (2 tests)**
+- `test_email_service_not_configured` — Reports not configured when no API key
+- `test_email_service_send_failure` — Raises EmailSendError on Resend failure
+
+**Repository (1 test)**
+- `test_create_report_repository` — Report repository adds and commits
+- `test_create_lead_duplicate_prevention` — Duplicate lead detection works
+
 ### Running Tests
 
 ```bash
@@ -193,6 +217,34 @@ python3 -m pytest tests/ -v
 - **Test Location:** `frontend/src/**/*.test.tsx` (pending)
 - **Current Status:** TypeScript strict mode + oxlint only
 
+### Manual Verification (Phase 4)
+The following were verified manually during development:
+
+1. OptimizationBreakdown renders strategy contributions from `lever_breakdown`
+2. CostComparisonChart renders current vs optimized cost bar chart
+3. OptimizationExplanations renders plain-English explanations
+4. No-savings state renders when no strategies applied
+5. Missing strategy data handled gracefully
+6. Navigation between all dashboard sections works
+7. Components handle invalid/missing data without runtime errors
+8. Responsive layouts at desktop, tablet, mobile breakpoints
+
+### Manual Verification (Phase 5)
+The following were verified manually during development:
+
+1. Backend: `POST /api/v1/reports` saves report and returns report ID
+2. Backend: `GET /api/v1/reports/{report_id}` retrieves saved report
+3. Backend: `POST /api/v1/leads` captures email lead associated with report
+4. Backend: Duplicate lead detection returns 409 conflict
+5. Backend: Unknown report ID returns 404
+6. Backend: Invalid email format returns 422
+7. Frontend: LeadCapture component renders correctly
+8. Frontend: Email validation with Zod schema
+9. Frontend: Loading state during save/submit
+10. Frontend: Success state after report saved
+11. Frontend: Error state on API failure
+12. Frontend: Duplicate submission prevention while processing
+
 ### Planned Frontend Tests
 1. Adding a workload line
 2. Removing a workload line
@@ -214,6 +266,13 @@ python3 -m pytest tests/ -v
 17. Manual fallback
 18. Preservation of existing workloads
 19. User confirmation before optimization
+21. OptimizationBreakdown renders strategy contributions
+22. CostComparisonChart renders current vs optimized cost
+23. OptimizationExplanations renders plain-English explanations
+24. No-savings state renders correctly
+25. Missing strategy data handled gracefully
+26. Navigation between all sections works
+27. Invalid data does not cause runtime failures
 
 ## CI/CD
 
@@ -225,7 +284,7 @@ GitHub Actions workflow (`.github/workflows/ci.yml`) runs:
 ## Quality Gates
 
 All merges require:
-- ✅ 89 backend tests passing
+- ✅ 102 backend tests passing
 - ✅ Frontend TypeScript strict check (0 errors)
 - ✅ Frontend lint (0 errors, warnings allowed)
 - ✅ Frontend production build succeeds

@@ -1,8 +1,13 @@
 # Workload and Optimization Schemas
 from enum import Enum
 from typing import Optional, List
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, ConfigDict
+import re
+
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 from decimal import Decimal
+import uuid
+from datetime import datetime
 
 
 class ProviderId(str, Enum):
@@ -159,3 +164,46 @@ class ErrorResponse(BaseModel):
 class HealthResponse(BaseModel):
     status: str = "ok"
     version: str = "0.1.0"
+
+
+# Report and Lead Schemas
+class ReportCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=255)
+    workload_input: dict
+    optimization_results: dict
+    current_monthly_cost: float = Field(ge=0)
+    optimized_monthly_cost: float = Field(ge=0)
+    monthly_savings: float = Field(ge=0)
+    annual_savings: float = Field(ge=0)
+    savings_percentage: Optional[float] = Field(default=None, ge=0, le=100)
+
+
+class ReportResponse(BaseModel):
+    id: uuid.UUID
+    title: str
+    workload_input: dict
+    optimization_results: dict
+    current_monthly_cost: float
+    optimized_monthly_cost: float
+    monthly_savings: float
+    annual_savings: float
+    savings_percentage: Optional[float]
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class LeadCreate(BaseModel):
+    email: str = Field(pattern=EMAIL_PATTERN)
+    report_id: uuid.UUID
+
+
+class LeadResponse(BaseModel):
+    id: uuid.UUID
+    email: str
+    report_id: uuid.UUID
+    email_sent: bool
+    email_sent_at: Optional[datetime]
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)

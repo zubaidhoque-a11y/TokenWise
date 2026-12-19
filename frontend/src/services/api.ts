@@ -7,6 +7,10 @@ import type {
   ApiError,
   IntakeParseRequest,
   IntakeParseResponse,
+  Report,
+  ReportCreate,
+  Lead,
+  LeadCreate,
 } from "@/types/workload";
 
 const API_BASE = "/api/v1";
@@ -70,6 +74,35 @@ export function formatCurrency(amount: number): string {
 }
 
 // Format number with commas
-export function formatNumber(num: number): string {
-  return new Intl.NumberFormat("en-US").format(num);
+export function formatNumber(num: string): string {
+  return new Intl.NumberFormat("en-US").format(Number(num));
+}
+
+// Report API functions
+export async function saveReport(request: ReportCreate): Promise<Report> {
+  const response = await fetch(`${API_BASE}/reports`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(request),
+  });
+  return handleResponse<Report>(response);
+}
+
+export async function getReport(reportId: string): Promise<Report> {
+  const response = await fetch(`${API_BASE}/reports/${reportId}`);
+  return handleResponse<Report>(response);
+}
+
+// Lead capture API functions
+export async function submitLead(request: LeadCreate): Promise<Lead> {
+  const response = await fetch(`${API_BASE}/leads`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(request),
+  });
+  return handleResponse<Lead>(response);
 }

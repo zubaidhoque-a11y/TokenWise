@@ -1,7 +1,7 @@
 # TokenWise — System Architecture
 
-**Version:** 0.3.0 (Phase 3 Complete)
-**Last Updated:** 2025-01-15
+**Version:** 0.6.0 (Phase 5 Complete)
+**Last Updated:** 2026-12-19
 
 ## Overview
 
@@ -70,6 +70,7 @@ TokenWise is a full-stack web application for LLM cost optimization. This docume
 #### Pages
 - `/` — Landing page (marketing)
 - `/analyze` — Workload input and results
+- `/results` — Results dashboard (Overview, Workload Summary, Comparison, Alternatives, Breakdown, Explanations, Email Report)
 
 #### State Management
 - **Local state:** React `useState`/`useReducer` for UI state
@@ -82,9 +83,22 @@ TokenWise is a full-stack web application for LLM cost optimization. This docume
 src/components/
 ├── ui/              # shadcn/ui primitives (Button, Card, Select, etc.)
 ├── landing/         # Landing page sections (Hero, Features, FAQ, etc.)
-├── analyze/         # Workload form and results components
+├── analyze/         # Workload form components
 │   ├── WorkloadForm.tsx
 │   └── OptimizationResults.tsx
+├── results/         # Results dashboard components
+│   ├── ResultsHeader.tsx
+│   ├── ResultsOverview.tsx
+│   ├── ResultsStatCard.tsx
+│   ├── ResultsSectionNavigation.tsx
+│   ├── ResultsEmptyState.tsx
+│   ├── WorkloadSummary.tsx
+│   ├── WorkloadComparison.tsx
+│   ├── AlternativeModelRecommendations.tsx
+│   ├── OptimizationBreakdown.tsx
+│   ├── CostComparisonChart.tsx
+│   ├── OptimizationExplanations.tsx
+│   └── LeadCapture.tsx
 └── ...
 ```
 
@@ -93,7 +107,12 @@ src/components/
 2. User adds/edits workload lines → form state managed by React Hook Form
 3. Form changes persisted to `localStorage` (debounced via useEffect)
 4. User submits → `POST /api/v1/optimize` with validated payload
-5. Response displayed in `OptimizationResults` component with charts
+5. Response returned with `OptimizeResponse` (current/recommended totals, savings, workload results with `lever_breakdown` and `alternative_models`)
+6. Frontend navigates to `/results` with response + workloads via route state + sessionStorage fallback
+7. Results dashboard renders sections: Overview (savings metrics + cost comparison chart), Workload Summary, Workload Comparison (expandable rows), Alternative Model Recommendations (up to 3 per workload), Optimization Breakdown (strategy contributions + bar chart), Explanations (plain-English), Email Report (lead capture + report persistence)
+8. User can save report → `POST /api/v1/reports` → returns report ID
+9. User can enter email → `POST /api/v1/leads` → associates email with report → sends email via Resend
+10. User can navigate back to `/analyze` to modify workloads
 
 ## Backend Architecture
 
@@ -111,22 +130,38 @@ backend/app/
 │   ├── health.py        # GET /health
 │   ├── models.py        # GET /models
 │   ├── optimize.py      # POST /optimize
+│   ├── intake.py        # POST /intake/parse
+│   ├── reports.py       # POST /reports, GET /reports/{report_id}
+│   ├── leads.py         # POST /leads
 │   └── __init__.py      # Router composition
 ├── core/                # Configuration & database
 │   ├── config.py        # Pydantic Settings
 │   └── database.py      # SQLAlchemy engine/session
 ├── schemas/             # Pydantic models (request/response)
 ├── services/            # Business logic
-│   └── cost_engine/     # Cost calculation modules
-│       ├── pricing.py   # Model catalog & pricing lookup
-│       ├── calculator.py # Baseline cost math
-│       ├── caching.py   # Prompt caching optimization
-│       ├── batch.py     # Batch processing optimization
-│       ├── routing.py   # Model routing optimization
-│       ├── capacity.py  # Committed capacity optimization
-│       ├── optimizer.py # Orchestrates all levers
-│       └── __init__.py  # Public API
-├── models/              # SQLAlchemy ORM models (pending)
+│   ├── cost_engine/     # Cost calculation modules
+│   │   ├── pricing.py   # Model catalog & pricing lookup
+│   │   ├── calculator.py # Baseline cost math
+│   │   ├── caching.py   # Prompt caching optimization
+│   │   ├── batch.py     # Batch processing optimization
+│   │   ├── routing.py   # Model routing optimization
+│   │   ├── capacity.py  # Committed capacity optimization
+│   │   ├── optimizer.py # Orchestrates all levers
+│   │   └── __init__.py  # Public API
+│   ├── ai/              # AI integration layer (Phase 3)
+│   │   ├── client.py          # Groq API client
+│     │   ├── intake_service.py  # Business logic for workload extraction
+│     │   ├── parser.py          # Response parsing & validation
+│     │   ├── prompts.py         # System prompt, user prompt template, schema
+│     │   ├── exceptions.py      # AI-specific exception hierarchy
+│     │   └── __init__.py        # Public API exports
+│   ├── reports.py       # Report repository (CRUD)
+│   ├── leads.py         # Lead repository (CRUD)
+│   └── email.py         # Resend email service
+├── models/              # SQLAlchemy ORM models
+│   ├── __init__.py      # Model exports
+│   ├── optimization_report.py   # OptimizationReport model
+│   └── lead.py          # Lead model
 └── main.py              # FastAPI app factory
 ```
 
@@ -165,9 +200,13 @@ backend/app/services/ai/           # AI integration layer
       3. Batch processing
       4. Model routing
       5. Committed capacity
-   e. Track incremental savings at each step
+   g. Track incremental savings at each step
+   h. Return up to 3 quality-compatible alternative models per workload via `get_alternative_models()`
 3. Aggregate totals across workloads
-4. Return `OptimizeResponse` with full breakdown
+4. Return `OptimizeResponse` with full breakdown:
+   - `current_monthly_total`, `recommended_monthly_total`, `monthly_savings`, `annual_savings`
+   - `workload_results[]` — each with `current_cost`, `recommended_cost`, `monthly_savings`, `annual_savings`, `alternative_models[]`, `lever_breakdown[]`, `recommendation_reason`
+   - `assumptions[]`, `pricing_sources[]`
 
 #### `POST /api/v1/intake/parse` (Phase 3)
 1. Validate request with `IntakeParseRequest` schema (description length 10-5000 chars)
@@ -400,12 +439,9 @@ Models must also support the declared `task_type`.
 ## Future Considerations
 
 1. **Authentication** — Add user accounts for saved reports
-2. **Database Models** — Implement SQLAlchemy models for persistence
-3. **AI Integration** — Groq/Mistral for natural language extraction
-4. **Email Service** — Resend for transactional emails
-5. **Report Sharing** — Unique public URLs with OG image generation
-6. **Monitoring** — Structured logging, metrics, error tracking
-7. **Caching** — Redis for model catalog and frequent queries
+2. **Report Sharing** — Unique public URLs with OG image generation (Phase 6)
+3. **Monitoring** — Structured logging, metrics, error tracking
+4. **Caching** — Redis for model catalog and frequent queries
 
 ## Diagrams
 

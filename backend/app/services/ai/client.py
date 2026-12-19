@@ -88,8 +88,14 @@ class GroqClient:
                 if response.status_code == 400:
                     raise AIProviderError(f"Groq API bad request: {response.text}", status_code=400)
 
+                if response.status_code == 404:
+                    raise AIProviderError("Groq API model not found or not accessible", status_code=404)
+
                 if response.status_code >= 500:
                     raise AIProviderError(f"Groq API server error: {response.status_code}", status_code=response.status_code)
+
+                if response.status_code >= 400:
+                    raise AIProviderError(f"Groq API client error: {response.status_code}", status_code=response.status_code)
 
                 response.raise_for_status()
                 data = response.json()

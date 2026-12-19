@@ -73,6 +73,11 @@ async def parse_intake(request: IntakeParseRequest):
                 status_code=503,
                 detail="AI provider authentication failed. Please check API key configuration.",
             )
+        if e.status_code == 404:
+            raise HTTPException(
+                status_code=503,
+                detail="The configured AI model is not available. Please check GROQ_MODEL configuration.",
+            )
         raise HTTPException(
             status_code=503,
             detail="AI provider temporarily unavailable. Please try again later.",

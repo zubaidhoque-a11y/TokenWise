@@ -11,7 +11,7 @@ TokenWise helps developers, startups, and engineering teams understand their mon
 - **Deterministic cost engine** — Backend-calculated costs using verified provider pricing (no LLM math)
 - **Optimization levers** — Prompt caching, batch processing, model routing, and committed-capacity discounts
 - **Quality-compatible alternatives** — Cheapest model recommendations meeting your required quality tier
-- **Shareable reports** — Unique public URLs with dynamic Open Graph images; sensitive data stays private
+- **Results dashboard** — Cost and savings overview, workload comparison, alternative model recommendations, optimization strategy breakdown, savings contribution charts, and plain-English explanations
 
 ## Tech Stack
 
@@ -32,13 +32,10 @@ TokenWise helps developers, startups, and engineering teams understand their mon
 
 **Integrations**
 - Groq API for workload extraction
-- Supabase PostgreSQL
-- Resend for emails
+- Resend API for transactional email reports
 
 **Deployment**
-- Vercel (frontend)
-- Render (backend)
-- GitHub Actions CI/CD
+- Deployment pending — no production URLs verified
 
 ## Getting Started
 
@@ -68,6 +65,32 @@ python -m uvicorn app.main:app --reload
 
 API docs available at `http://localhost:8000/docs`
 
+## Environment Variables
+
+Backend configuration is in `backend/.env.example`. Copy it to `backend/.env` and fill in values:
+
+| Variable | Description | Example |
+|---|---|---|
+| `APP_NAME` | Application name | `TokenWise` |
+| `APP_ENV` | Environment (`development` or `production`) | `development` |
+| `DEBUG` | Enable debug mode | `true` |
+| `API_V1_PREFIX` | API route prefix | `/api/v1` |
+| `DATABASE_URL` | PostgreSQL connection string | `postgresql+asyncpg://postgres:postgres@localhost:5432/tokenwise` |
+| `SUPABASE_URL` | Supabase project URL (production) | `https://your-project.supabase.co` |
+| `SUPABASE_SERVICE_KEY` | Supabase service role key | `your-service-key` |
+| `GROQ_API_KEY` | Groq API key for AI workload extraction | `your-groq-api-key` |
+| `GROQ_MODEL` | Groq model for extraction | `qwen/qwen3.8-27b` |
+| `AI_REQUEST_TIMEOUT_SECONDS` | AI request timeout | `30` |
+| `RESEND_API_KEY` | Resend API key for transactional emails | `your-resend-api-key` |
+| `EMAIL_FROM` / `RESEND_FROM_EMAIL` | Sender email address | `onboarding@tokenwise.example` |
+| `SECRET_KEY` | Application secret key | `your-secret-key-change-in-production` |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | JWT token expiry | `30` |
+| `RATE_LIMIT_REQUESTS` | Rate limit request count | `100` |
+| `RATE_LIMIT_WINDOW_SECONDS` | Rate limit window in seconds | `60` |
+| `MAX_DAILY_LLM_COST_USD` | Daily AI spending cap (monitored, not hard-enforced) | `5.0` |
+
+Never commit real secrets to version control.
+
 ## Project Structure
 
 ```
@@ -91,26 +114,51 @@ TokenWise/
 │   ├── tests/          # Pytest tests
 │   └── ...
 ├── .github/workflows/  # CI/CD
-└── docs/               # Documentation (13 required files)
 ```
 
 ## Documentation
 
-Required documentation files (per assignment):
+Documentation files are stored at the repository root (not in a `docs/` directory). The following Markdown files are required by the assignment:
 
 1. `README.md` — This file
 2. `ARCHITECTURE.md` — System architecture
-3. `BUILD_LOG.md` — Six daily build entries
-4. `RETRO.md` — Retrospective
+3. `BUILD_LOG.md` — Daily build entries
+4. `RETRO.md` — Retrospective **(missing — not yet created)**
 5. `TESTS.md` — Test documentation
 6. `PRICING_SOURCES.md` — Model pricing sources
 7. `MODEL_TIERS.md` — Quality tier definitions
 8. `PROMPTS.md` — AI prompts and schemas
-9. `GTM.md` — Go-to-market strategy
-10. `UNIT_ECONOMICS.md` — Unit economics analysis
-11. `CUSTOMER_CONVERSATIONS.md` — Customer interviews
-12. `LANDING_COPY.md` — Landing page copy
-13. `METRICS.md` — Success metrics
+9. `GTM.md` — Go-to-market strategy **(missing — not yet created)**
+10. `UNIT_ECONOMICS.md` — Unit economics analysis **(missing — not yet created)**
+11. `CUSTOMER_CONVERSATIONS.md` — Customer interviews **(missing — not yet created)**
+12. `LANDING_COPY.md` — Landing page copy **(missing — not yet created)**
+13. `METRICS.md` — Success metrics **(missing — not yet created)**
+
+Of the 13 required documentation files, 7 exist and 6 are pending creation.
+
+## Engineering Trade-offs
+
+Five key technical decisions and their trade-offs:
+
+1. **AI extracts structure, backend calculates costs** — The Groq LLM extracts structured workload information from natural language, but all financial calculations are performed by the deterministic Python backend. The AI never computes costs, savings, or recommendations.
+   - *Reasoning:* LLM math is unreliable for financial figures; verified provider pricing and Decimal arithmetic ensure auditability.
+   - *Disadvantage:* AI extraction can still misclassify providers/models or miss fields, requiring user review and manual correction.
+
+2. **Backend-owned cost calculations** — All cost and savings values originate from the backend cost engine; the frontend only displays values returned by the API.
+   - *Reasoning:* Prevents frontend/client-side financial miscalculations and ensures a single source of truth.
+   - *Disadvantage:* Frontend cannot independently estimate or preview savings without an API round-trip.
+
+3. **Sequential optimization levers** — The five optimization strategies (Model Substitution, Prompt Caching, Batch Processing, Model Routing, Committed Capacity) are applied sequentially, with each lever's savings calculated on the running cost after the previous lever.
+   - *Reasoning:* Prevents double-counting savings where multiple levers could apply to the same tokens.
+   - *Disadvantage:* The order of lever application affects individual contribution amounts; the total savings is correct but the breakdown depends on sequence.
+
+4. **Quality-compatible alternatives instead of cheapest unconditionally** — Alternative model recommendations are filtered to meet the workload's declared quality requirement and task type, rather than always suggesting the absolute cheapest model.
+   - *Reasoning:* Prevents recommending models that cannot meet the user's quality needs.
+   - *Disadvantage:* May not show the maximum possible savings if a lower-tier model would technically work but doesn't meet the stated quality bar.
+
+5. **Session-based results handling before database persistence** — Optimization results are stored in browser sessionStorage and route state; no database persistence exists yet.
+   - *Reasoning:* Avoids the complexity of database schema, authentication, and migrations before core functionality is validated.
+   - *Disadvantage:* Results are lost on browser data clear or when accessing from a different device; no report history or user accounts.
 
 ## Phase 2 Implementation Status
 
@@ -137,8 +185,8 @@ Required documentation files (per assignment):
   - `GET /api/v1/models` — Full model catalog
   - `POST /api/v1/optimize` — Cost optimization
 - ✅ Results view with summary cards, charts (Recharts), comparison tables
-- ✅ 36 automated backend tests (28 cost engine + 7 API + 1 health)
-- ✅ Frontend TypeScript strict mode, lint, and build passing
+- ✅ All 89 backend tests passing (46 AI intake + 35 cost engine + 7 API + 1 health)
+- ✅ Frontend TypeScript strict mode, lint (1 warning), and production build passing
 
 ## Phase 3 Implementation Status
 
@@ -155,10 +203,55 @@ Required documentation files (per assignment):
 - ✅ Frontend TypeScript strict mode, lint (1 warning), and production build passing
 - ✅ Deterministic cost engine remains unchanged — AI only extracts structure, never calculates costs
 
+## Phase 4: Results Dashboard and Optimization Enhancements
+
+### Completed
+- ✅ Cost and savings overview — current/optimized monthly cost, monthly savings, annual savings, savings percentage using actual backend values
+- ✅ Workload comparison — per-workload cost and savings table with expandable row details
+- ✅ Alternative model recommendations — up to three quality-compatible alternatives per workload with pricing, savings, tiers, and trade-offs
+- ✅ Optimization strategy breakdown — Model Substitution, Prompt Caching, Batch Processing, Model Routing, and Committed Capacity with Recharts visualizations
+- ✅ Plain-English explanations — overall results, strategy explanations, recommendation explanations, workload-specific insights
+- ✅ Responsive dashboard layouts, accessibility improvements, loading/empty/error states
+- ✅ All results dashboard sections integrated with navigation
+- ✅ Backend: All 89 backend tests passing (46 AI intake + 35 cost engine + 7 API + 1 health)
+- ✅ Frontend TypeScript strict mode, lint (1 warning), and production build passing
+
+## Phase 5: Database, Lead Capture & Email Reports
+
+### Completed
+- ✅ Database models — OptimizationReport (JSONB snapshots) and Lead (email + report FK)
+- ✅ Alembic migration — 1d083ba153a4 for optimization_reports and leads tables
+- ✅ Pydantic schemas — ReportCreate, ReportResponse, LeadCreate, LeadResponse
+- ✅ Repository layer — report and lead CRUD using existing async_session_maker
+- ✅ Resend email service — httpx-based client with mocked fallback when credentials unavailable
+- ✅ API endpoints:
+  - `POST /api/v1/reports` — Save an optimization report
+  - `GET /api/v1/reports/{report_id}` — Retrieve a saved report
+  - `POST /api/v1/leads` — Capture an email lead for a report
+- ✅ Frontend types — Report, ReportCreate, Lead, LeadCreate
+- ✅ API service functions — saveReport, getReport, submitLead
+- ✅ LeadCapture component — React Hook Form + Zod validation, loading/success/error states
+- ✅ ResultsPage integration — "Email Report" tab
+- ✅ All 102 backend tests passing (89 original + 13 Phase 5)
+- ✅ Frontend TypeScript strict mode, lint (1 warning), and production build passing
+
 ### In Progress / Next Phase
-- ⏳ Lead capture and email delivery
-- ⏳ Shareable public reports with OG images
-- ⏳ Full dashboard with detailed visualizations
+- ⏳ Public report sharing (Phase 6)
+
+## Screenshots and Demo
+
+No screenshots or demo video are currently available. To document the application visually, capture:
+
+1. **Landing page** — Home page with value proposition and feature overview.
+2. **AI/manual workload input** — The `/analyze` page showing both the AI intake tab and manual workload entry form.
+3. **Results dashboard** — The `/results` page showing cost overview, workload comparison, alternative recommendations, optimization breakdown, and explanations.
+
+Placeholder paths (do not create these files):
+- `screenshots/landing-page.png`
+- `screenshots/workload-input.png`
+- `screenshots/results-dashboard.png`
+
+Demo video: Not yet recorded.
 
 ## License
 

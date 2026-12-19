@@ -144,3 +144,42 @@ export interface StoredWorkloadData {
   workloads: WorkloadItem[];
   updated_at: string;
 }
+
+// Report and Lead Types
+export interface Report {
+  id: string;
+  title: string;
+  workload_input: Record<string, unknown>;
+  optimization_results: Record<string, unknown>;
+  current_monthly_cost: number;
+  optimized_monthly_cost: number;
+  monthly_savings: number;
+  annual_savings: number;
+  savings_percentage: number | null;
+  created_at: string;
+}
+
+export interface ReportCreate {
+  title: string;
+  workload_input: Record<string, unknown>;
+  optimization_results: Record<string, unknown>;
+  current_monthly_cost: number;
+  optimized_monthly_cost: number;
+  monthly_savings: number;
+  annual_savings: number;
+  savings_percentage?: number;
+}
+
+export interface Lead {
+  id: string;
+  email: string;
+  report_id: string;
+  email_sent: boolean;
+  email_sent_at: string | null;
+  created_at: string;
+}
+
+export interface LeadCreate {
+  email: string;
+  report_id: string;
+}

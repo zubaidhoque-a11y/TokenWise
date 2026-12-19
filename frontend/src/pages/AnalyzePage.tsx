@@ -3,14 +3,13 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { ArrowLeft, BarChart3, Trash2, RefreshCw, Sparkles, Edit3 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { WorkloadForm } from "@/components/analyze/WorkloadForm";
-import { OptimizationResults } from "@/components/analyze/OptimizationResults";
 import { AIWorkloadIntake } from "@/components/analyze/AIWorkloadIntake";
 import { ExtractedWorkloadReview } from "@/components/analyze/ExtractedWorkloadReview";
 import { useWorkloadPersistence } from "@/hooks/useWorkloadPersistence";
 import { fetchModels, optimizeWorkload } from "@/services/api";
-import type { ModelInfo, WorkloadItem, OptimizeResponse, IntakeParseResponse } from "@/types/workload";
+import type { ModelInfo, WorkloadItem, IntakeParseResponse } from "@/types/workload";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -28,11 +27,12 @@ export function AnalyzePage() {
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [isLoadingModels, setIsLoadingModels] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [results, setResults] = useState<OptimizeResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [inputMode, setInputMode] = useState<InputMode>("ai");
   const [extraction, setExtraction] = useState<IntakeParseResponse | null>(null);
   const [showReview, setShowReview] = useState(false);
+
+  const navigate = useNavigate();
 
   const {
     workloads: persistedWorkloads,
@@ -54,7 +54,16 @@ export function AnalyzePage() {
     setError(null);
     try {
       const response = await optimizeWorkload({ workloads: workloadData });
-      setResults(response);
+      // Persist results for refresh resilience before navigating
+      try {
+        sessionStorage.setItem(
+          "tokenwise:results",
+          JSON.stringify({ results: response, workloads: workloadData }),
+        );
+      } catch {
+        // sessionStorage may be unavailable in private mode
+      }
+      navigate("/results", { state: { results: response, workloads: workloadData } });
       setShowReview(false);
       setExtraction(null);
     } catch (err) {
@@ -62,15 +71,7 @@ export function AnalyzePage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, []);
-
-  const handleNewAnalysis = useCallback(() => {
-    setResults(null);
-    setError(null);
-    setInputMode("ai");
-    setShowReview(false);
-    setExtraction(null);
-  }, []);
+  }, [navigate]);
 
   const handleTabChange = useCallback((value: string) => {
     setInputMode(value as InputMode);
@@ -80,7 +81,6 @@ export function AnalyzePage() {
     if (window.confirm("Are you sure you want to clear all workloads and saved data?")) {
       clearAllWorkloads();
       clearStorage();
-      setResults(null);
       setExtraction(null);
       setShowReview(false);
     }
@@ -144,8 +144,10 @@ export function AnalyzePage() {
             </Link>
           </div>
           <div className="flex items-center gap-4">
-            <Button variant="outline" size="sm" asChild>
-              <Link to="/login">Log in</Link>
+            <Button variant="outline" size="sm" onClick={() => {
+              alert('Login is coming soon.')
+            }}>
+              Log in
             </Button>
           </div>
         </div>
@@ -260,14 +262,6 @@ export function AnalyzePage() {
                   </Card>
                 </TabsContent>
               </Tabs>
-
-              {/* Results */}
-              {results && (
-                <OptimizationResults
-                  results={results}
-                  onNewAnalysis={handleNewAnalysis}
-                />
-              )}
             </>
           )}
         </div>
