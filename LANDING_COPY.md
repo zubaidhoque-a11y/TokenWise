@@ -1,136 +1,139 @@
 # Landing Copy
 
-## Main Headline
+## 1. Navbar
 
-**Your AI Stack Is Growing. Your Costs Shouldn't Be a Mystery.**
+**Brand name:** TokenWise
 
-## Subheadline
+**Navigation links:**
+- Features (#features)
+- How It Works (#how-it-works)
 
-See where your LLM budget goes, discover smarter model choices, and turn token usage into decisions that make financial sense.
+**Primary navigation CTA:**
+- Get Started → /analyze
 
-## Primary Call to Action
-
-**Audit My AI Workload**
-
-## Secondary Call to Action
-
-**See How It Works**
+**Mobile menu:** A menu toggle button opens a drawer containing the same navigation links and Get Started CTA.
 
 ---
 
-## The Problem
+## 2. Hero Section
 
-### More AI Power. More Unpredictable Spending.
+**Badge text:** TOKENWISE × CREDEX - Intelligent AI Cost Optimization.
 
-Adding AI to a product is exciting. Understanding the bill that comes with it is a different story.
+**Main headline:** Know your AI costs. Optimize every token.
 
-One model handles everything. Prompts keep getting longer. Requests keep increasing. And suddenly, the cost of running an AI feature becomes difficult to predict.
+**Subheadline:** Understand your LLM spending, discover smarter model alternatives, and reduce your AI infrastructure costs with deterministic, verified pricing.
 
-The problem isn't always how much AI you use. Sometimes, it's how you use it.
+**Primary CTA:** Analyze My AI Costs → /analyze
 
-**TokenWise helps you find that difference.**
+**Secondary CTA:** How it works → scrolls to the #how-it-works section on the same page (navigates to / first if on another route)
 
-## What TokenWise Brings to the Table
+**Dashboard preview (illustrative):** A mock dashboard visualization displaying model provider labels (openai, anthropic, google, mistral, deepseek) and a bar chart graphic. These figures are illustrative examples, not actual customer results.
 
-### Don't Just Compare Prices. Understand Your Workload.
+---
 
-**01 — Make Your Usage Visible**
+## 3. How It Works
 
-Turn request volumes, token consumption, and model choices into a clearer picture of your estimated AI expenses.
+**Section heading:** How it works
 
-**02 — Find a Better Model for the Job**
+**Section description:** From workload input to a shareable optimization report in minutes.
 
-A complex reasoning task and a simple text-generation task don't always need the same model. Explore alternatives based on workload requirements and quality suitability.
+**Steps:**
 
-**03 — Put Every Optimization to Work**
+1. **Enter your workload** — Add your LLM usage by provider, model, request volume, and token counts — or describe it in plain English.
 
-Explore potential savings through model substitution, prompt caching, batch processing, routing, and committed capacity.
+2. **AI extracts your usage** — Groq converts your description into structured workload data, validated and ready for you to review and edit.
 
-**04 — Know Where the Savings Come From**
+3. **See your savings** — A deterministic cost engine compares your current spend against cheaper alternatives, caching, batching, routing, and committed capacity.
 
-See how each optimization strategy contributes to your estimated savings instead of receiving a mysterious final number.
+4. **Save and share** — Generate a unique public report URL with dynamic Open Graph images — no email or company details exposed.
 
-## How It Works
+---
 
-### From Workload Description to Cost Clarity.
+## 4. Features Section
 
-**01. Tell Us What You're Running**
+**Section heading:** Built for engineering teams
 
-Enter your AI workload manually or describe it in plain English. Include the provider, model, request volume, and token usage.
+**Section description:** Everything you need to understand and cut your LLM spend.
 
-**02. Let the Numbers Do the Talking**
+**Features:**
 
-TokenWise processes your workload using model pricing data and a deterministic cost calculation engine.
+1. **Multi-provider workload input** — OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, and hosted open-weight models — all in one form.
 
-**03. Explore What Could Be Better**
+2. **Natural-language intake** — Describe your workload in plain English. Groq extracts structured data with Pydantic validation and a manual fallback.
 
-Review alternative models and optimization opportunities that match your workload requirements.
+3. **Deterministic cost engine** — Backend-calculated costs using verified provider pricing. No LLM involvement in math, no double-counting.
 
-**04. Make Decisions With Context**
+4. **Optimization levers** — Prompt caching, batch processing, model routing, and committed-capacity discounts with full savings breakdown.
 
-Compare current and optimized costs, understand the estimated savings, and see the reasoning behind each recommendation.
+5. **Quality-compatible alternatives** — Cheapest model recommendations that meet your required quality tier, with trade-offs explained.
 
-## The TokenWise Difference
+6. **Shareable public reports** — Unique public URLs with dynamic Open Graph images. Sensitive contact details stay private.
 
-### AI Can Suggest. Numbers Must Prove It.
+---
 
-TokenWise separates AI-powered workload extraction from financial calculations.
+## 5. Example Savings
 
-AI helps translate natural-language descriptions into structured workload information. The cost engine handles the actual calculations using pricing data and explicit optimization assumptions.
+**Section heading:** Example savings
 
-This means recommendations are backed by calculations that can be inspected, tested, and explained.
+**Section description:** Estimates based on verified provider pricing. Actual results vary by usage pattern.
 
-## Social Proof
+**Example 1:**
+- Model: GPT-4o
+- Current monthly spend: $2,400
+- Alternative: GPT-4o-mini + routing
+- Optimized monthly spend: $720
+- Savings: $1,680/mo
 
-### Built Around a Real Engineering Problem
+**Example 2:**
+- Model: Claude 3 Opus
+- Current monthly spend: $3,100
+- Alternative: Claude 3 Haiku + caching
+- Optimized monthly spend: $930
+- Savings: $2,170/mo
 
-TokenWise is an evolving engineering project focused on a practical challenge in AI adoption: understanding and managing LLM infrastructure costs.
+*Note: These are illustrative example calculations based on verified provider pricing. They are not actual customer results.*
 
-Its development emphasizes transparent calculations, workload-aware recommendations, and explainable optimization strategies.
+---
 
-*No customer endorsements, adoption statistics, or independently verified savings claims are currently presented.*
+## 6. FAQ
 
-## Frequently Asked Questions
+**Section heading:** Frequently asked questions
 
-### Is TokenWise another AI model comparison website?
+**Section description:** Everything you need to know about TokenWise.
 
-Not exactly. TokenWise looks beyond model prices. It considers workload characteristics, token consumption, task requirements, and optimization strategies to estimate potential cost improvements.
+**Questions and answers:**
 
-### Does the cheapest model always get recommended?
+1. **Is TokenWise free?**
+   - The cost analyzer is free to use during the public beta. Saving and sharing reports requires an account.
 
-No. A lower price does not automatically mean a better choice. Recommendations consider whether an alternative is suitable for the workload's quality requirements.
+2. **Which providers are supported?**
+   - OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, and hosted open-weight models such as Llama via Groq or Together.
 
-### How are the savings calculated?
+3. **Is my data stored?**
+   - Workload inputs and reports are stored in PostgreSQL. Public reports exclude your email and company details.
 
-The backend uses a deterministic cost engine, model pricing information, and explicit optimization assumptions. AI does not independently generate the savings figures.
+4. **How are costs calculated?**
+   - All calculations run on the backend using verified provider pricing. AI is only used to extract structured workload data from natural language.
 
-### Can I analyze a workload without knowing every technical detail?
+5. **Is there a spending cap on AI extraction?**
+   - Yes. A hard daily LLM API spending cap of $5 protects against abuse.
 
-Yes. You can describe your workload in natural language. TokenWise extracts available information into structured fields for review, while allowing you to correct or complete missing details.
+---
 
-### Which AI providers are included?
+## 7. Footer
 
-The model catalog includes OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, and Groq.
+**Brand name:** TokenWise
 
-### Are the savings guaranteed?
+**Brand description:** Know your AI costs. Optimize every token.
 
-No. They are estimates based on supplied workload information, pricing data, and optimization assumptions. Actual spending depends on real usage, provider pricing, and implementation.
+**Footer links:**
 
-### Do I need to create an account?
+- **Product:** How it works, Features, Pricing
+- **Company:** FAQ, Privacy, Terms
 
-The current application is designed to let users analyze workloads without mandatory account registration.
+**Copyright text:** TokenWise. All rights reserved.
 
-### Is TokenWise commercially available?
+**Other footer content:**
+- Social links: GitHub, X (Twitter), Email (hello@tokenwise.example)
 
-TokenWise is currently a development project. Commercial availability and pricing have not yet been established.
-
-## Final Call to Action
-
-### Every Token Has a Cost. Make Every Decision Count.
-
-Stop treating your AI bill as a number you simply accept. Understand the workload behind it and explore where smarter decisions could make a difference.
-
-**Primary CTA: Audit My AI Workload**
-
-**Secondary CTA: Explore TokenWise**
-
+---
