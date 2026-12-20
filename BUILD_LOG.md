@@ -106,3 +106,24 @@
 - Complete the remaining Phase 6 social sharing functionality.
 - Perform integration and security testing for public report sharing.
 - Continue final project verification and documentation review.
+
+## Day 4 — 2026-12-20
+
+**Hours worked:** 
+
+**Shipped today:**
+- Completed public shareable reports with unique URLs.
+- Implemented dynamic Open Graph previews.
+- Improved public report privacy and testing.
+- Migrated transactional emails from Resend to Brevo HTTP API.
+- Fixed lead-to-email integration and Brevo IP authorisation.
+- Successfully tested real email delivery.
+
+**Learned:**
+- Public report sharing, OG metadata, API integration, and external service debugging.
+
+**Stuck on:**
+- Brevo initially rejected requests because the server IP was not authorised. Resolved by adding the IP to Brevo's authorised IP list.
+
+**Tomorrow:**
+- Final testing, documentation review, bug fixes, and deployment preparation.
