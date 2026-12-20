@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.api.v1 import api_router
+from app.api.v1 import share
 from app.middleware.rate_limit import RateLimitMiddleware
 
 app = FastAPI(
@@ -27,6 +28,9 @@ app.add_middleware(
 
 # Include API router
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+
+# Include Open Graph share page router (serves HTML, not JSON API)
+app.include_router(share.router)
 
 @app.get("/")
 async def root():

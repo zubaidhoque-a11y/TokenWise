@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     RATE_LIMIT_REQUESTS: int = 100
     RATE_LIMIT_WINDOW_SECONDS: int = 60
 
+    # Public frontend base URL (for Open Graph canonical URLs)
+    PUBLIC_BASE_URL: str = "http://localhost:5173"
+
     # LLM spending protection
     MAX_DAILY_LLM_COST_USD: float = 5.0
 

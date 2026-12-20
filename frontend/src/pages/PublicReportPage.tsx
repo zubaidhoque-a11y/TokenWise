@@ -52,6 +52,50 @@ export function PublicReportPage({ token: propToken }: PublicReportPageProps) {
     };
   }, [token]);
 
+  // Set document metadata for browser users (progressive enhancement;
+  // social crawlers read server-rendered OG tags from the backend share page)
+  useEffect(() => {
+    if (!report) return;
+
+    const savingsPercentage = report.savings_percentage ?? 0;
+    const description = `Save ${formatCurrency(report.monthly_savings)}/mo (${savingsPercentage}%) on AI costs with TokenWise.`;
+    const imageUrl = `${window.location.origin}/share/${token}/image`;
+    const pageUrl = `${window.location.origin}/shared/${token}`;
+
+    document.title = `${report.title} | TokenWise`;
+
+    const setMeta = (name: string, content: string, property?: boolean) => {
+      const attr = property ? "property" : "name";
+      let el = document.querySelector(`meta[${attr}="${name}"]`);
+      if (!el) {
+        el = document.createElement("meta");
+        el.setAttribute(attr, name);
+        document.head.appendChild(el);
+      }
+      el.setAttribute("content", content);
+    };
+
+    setMeta("og:type", "website", true);
+    setMeta("og:url", pageUrl, true);
+    setMeta("og:title", report.title, true);
+    setMeta("og:description", description, true);
+    setMeta("og:image", imageUrl, true);
+    setMeta("twitter:card", "summary_large_image");
+    setMeta("twitter:title", report.title);
+    setMeta("twitter:description", description);
+    setMeta("twitter:image", imageUrl);
+    setMeta("description", description);
+
+    return () => {
+      ["og:type", "og:url", "og:title", "og:description", "og:image",
+       "twitter:card", "twitter:title", "twitter:description", "twitter:image",
+       "description"].forEach((name) => {
+        const el = document.querySelector(`meta[name="${name}"], meta[property="${name}"]`);
+        if (el) el.remove();
+      });
+    };
+  }, [report, token]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
