@@ -11,6 +11,7 @@ import type {
   ReportCreate,
   Lead,
   LeadCreate,
+  PublicReportResponse,
 } from "@/types/workload";
 
 const API_BASE = "/api/v1";
@@ -105,4 +106,10 @@ export async function submitLead(request: LeadCreate): Promise<Lead> {
     body: JSON.stringify(request),
   });
   return handleResponse<Lead>(response);
+}
+
+// Public report API functions
+export async function getPublicReport(token: string): Promise<PublicReportResponse> {
+  const response = await fetch(`${API_BASE}/reports/public/${token}`);
+  return handleResponse<PublicReportResponse>(response);
 }

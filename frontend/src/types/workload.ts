@@ -183,3 +183,15 @@ export interface LeadCreate {
   email: string;
   report_id: string;
 }
+
+// Public report sharing types
+export interface PublicReportResponse {
+  title: string;
+  current_monthly_cost: number;
+  optimized_monthly_cost: number;
+  monthly_savings: number;
+  annual_savings: number;
+  savings_percentage: number | null;
+  optimization_results: Record<string, unknown>;
+  created_at: string;
+}
