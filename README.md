@@ -237,6 +237,8 @@ Five key technical decisions and their trade-offs:
 
 ### In Progress / Next Phase
 - ⏳ Public report sharing (Phase 6)
+- ✅ Per-IP rate limiting middleware (`RateLimitMiddleware`)
+- ✅ Frontend automated tests (Vitest + React Testing Library)
 
 ## Screenshots and Demo
 

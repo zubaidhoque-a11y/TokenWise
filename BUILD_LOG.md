@@ -28,13 +28,17 @@
 - Initially encountered a backend startup error because Uvicorn was executed from the wrong directory.
 
 **Tomorrow:**
-- Complete Phase 4: Results dashboard enhancement and document completion
+- Begin Phase 4: Results Dashboard and Optimization Enhancements
 
 ## Day 2 — 2026-12-19
 
-**Hours worked:** 2.5
+**Hours worked:** 3
 
 **Shipped today:**
+- Resolved the RuntimeWarning in `backend/tests/test_phase5.py` by replacing the incorrect asynchronous mock for SQLAlchemy's synchronous `session.add()` method with `MagicMock()`.
+- Kept `session.commit()` and `session.refresh()` as `AsyncMock()` because these methods are asynchronous.
+- Confirmed that `pytest-asyncio>=0.23.0` is already included in `backend/requirements.txt`.
+- Re-ran the complete backend test suite successfully: **115 passed, 0 failed, 0 skipped, 0 warnings**.
 
 ### Phase 4 — Results Dashboard and Optimization Enhancements
 
@@ -85,6 +89,7 @@
 - Resend API integration via httpx avoids adding a new SDK dependency.
 - Frontend lead capture form uses existing shadcn/ui components and validation patterns.
 - Environment configuration and database migrations are essential for making persistence work locally.
+- Understood the difference between synchronous and asynchronous SQLAlchemy session methods and how using the correct mock type prevents unawaited coroutine warnings.
 
 **Stuck on:**
 - **Landing page navigation (Phase 1):** Features, Pricing, and FAQ navigation links were not responding to clicks. The Login button also produced no response. Investigated and fixed these interaction issues.
@@ -95,9 +100,12 @@
 - **Database configuration (Phase 5):** The initial report-saving request failed because DATABASE_URL was missing, the PostgreSQL port was incorrect (5433 not 5432), and the tokenwise database did not exist. Configured the correct local PostgreSQL connection, created the database, applied migrations, and verified report persistence.
 - **Email delivery (Phase 5):** Real Resend email delivery remains unverified because no API key is configured. Mocked tests cover success and failure scenarios.
 - **Rate limiting and frontend automated tests:** Rate-limiting middleware and frontend automated tests remain pending.
+- **Unawaited coroutine warning (Phase 5 test):** The RuntimeWarning from incorrectly mocking `session.add()` as async was identified and resolved. No application business logic needed modification.
 
 **Tomorrow:**
 - Begin Phase 6: Public Report Sharing.
 - Implement public report access through unique shareable URLs.
 - Add Open Graph image generation for shared reports.
 - Add social sharing previews.
+
+

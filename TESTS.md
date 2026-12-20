@@ -12,8 +12,9 @@ This document describes the automated test suite for TokenWise.
 | Backend API | 7 | ✅ Passing |
 | Backend Health | 1 | ✅ Passing |
 | Backend AI Intake | 46 | ✅ Passing |
-| Backend Phase 5 (Reports, Leads, Email) | 13 | ✅ Passing |
-| **Total Backend** | **102** | ✅ **All Passing** |
+| Backend Phase 5 (Reports, Leads, Email) | 20 | ✅ Passing |
+| Backend Rate Limiting | 6 | ✅ Passing |
+| **Total Backend** | **115** | ✅ **All Passing** |
 | Frontend TypeCheck | — | ✅ Passing |
 | Frontend Lint | — | ✅ Passing (1 warning) |
 | Frontend Build | — | ✅ Passing |
@@ -149,28 +150,45 @@ This document describes the automated test suite for TokenWise.
 - `test_parse_endpoint_invalid_response` — Returns 500 on invalid AI response
 - `test_parse_endpoint_provider_unavailable` — Returns 503 on provider error
 
-#### `test_phase5.py` (13 tests)
+#### `test_phase5.py` (20 tests)
 
-**Report Schemas (6 tests)**
+**Report Schemas (8 tests)**
 - `test_report_create_valid` — Valid report creation passes validation
 - `test_report_create_missing_title` — Missing title raises ValidationError
 - `test_report_create_negative_cost` — Negative cost raises ValidationError
 - `test_report_create_savings_percentage_out_of_range` — Percentage > 100 raises error
 - `test_report_create_savings_percentage_optional` — Savings percentage is optional
+- `test_report_response_valid` — Valid report response schema passes with all fields
+- `test_report_response_savings_percentage_none` — Savings percentage can be None
 
-**Lead Schemas (4 tests)**
+**Lead Schemas (6 tests)**
 - `test_lead_create_valid` — Valid lead creation passes validation
 - `test_lead_create_invalid_email` — Invalid email raises ValidationError
 - `test_lead_create_missing_email` — Missing email raises ValidationError
 - `test_lead_create_missing_report_id` — Missing report_id raises ValidationError
+- `test_lead_response_valid` — Valid lead response schema passes
+- `test_lead_response_invalid_email` — Invalid email in lead response raises error
 
-**Email Service (2 tests)**
+**Email Service (4 tests)**
 - `test_email_service_not_configured` — Reports not configured when no API key
 - `test_email_service_send_failure` — Raises EmailSendError on Resend failure
+- `test_email_service_send_success` — Successful send returns True (mocked)
+- `test_email_service_send_timeout` — Timeout raises EmailSendError
 
-**Repository (1 test)**
+**Repository (2 tests)**
 - `test_create_report_repository` — Report repository adds and commits
 - `test_create_lead_duplicate_prevention` — Duplicate lead detection works
+- `test_get_report_repository_returns_none_when_not_found` — Returns None when no match
+
+#### `test_rate_limit.py` (6 tests)
+
+**Rate Limiting Middleware**
+- `test_rate_limit_allows_requests_under_limit` — Requests below limit return 200
+- `test_rate_limit_rejects_requests_over_limit` — Requests over limit return 429
+- `test_rate_limit_includes_retry_after_header` — 429 includes Retry-After header
+- `test_rate_limit_tracks_ips_separately` — Different IPs have independent limits
+- `test_rate_limit_uses_x_forwarded_for` — X-Forwarded-For used for IP extraction
+- `test_rate_limit_does_not_affect_health_endpoint_middleware_registered` — Middleware registered without breaking app startup
 
 ### Running Tests
 
@@ -213,9 +231,19 @@ python3 -m pytest tests/ -v
 ## Frontend Tests
 
 ### Configuration
-- **Framework:** Vitest (not yet configured)
-- **Test Location:** `frontend/src/**/*.test.tsx` (pending)
-- **Current Status:** TypeScript strict mode + oxlint only
+- **Framework:** Vitest + React Testing Library + jsdom
+- **Test Location:** `frontend/src/**/*.test.{ts,tsx}`
+- **Config:** `frontend/vite.config.ts` (test section)
+- **Setup:** `frontend/src/test/setup.ts` (@testing-library/jest-dom)
+- **Command:** `cd frontend && npm test` (runs `vitest run`)
+
+### Test Files
+
+#### `LeadCapture.test.tsx` (4 tests)
+- Renders initial idle state with savings info
+- Calls saveReport and shows success state on Save Report click
+- Shows email validation error for invalid email
+- Calls submitLead with valid email and report ID
 
 ### Manual Verification (Phase 4)
 The following were verified manually during development:
@@ -284,7 +312,7 @@ GitHub Actions workflow (`.github/workflows/ci.yml`) runs:
 ## Quality Gates
 
 All merges require:
-- ✅ 102 backend tests passing
+- ✅ 115 backend tests passing
 - ✅ Frontend TypeScript strict check (0 errors)
 - ✅ Frontend lint (0 errors, warnings allowed)
 - ✅ Frontend production build succeeds
@@ -293,7 +321,7 @@ All merges require:
 
 ## Future Test Improvements
 
-- [ ] Add frontend component tests with Vitest + React Testing Library
+- [x] Add frontend component tests with Vitest + React Testing Library
 - [ ] Add integration tests for full user flows
 - [ ] Add performance benchmarks for cost engine
 - [ ] Add property-based testing for edge cases

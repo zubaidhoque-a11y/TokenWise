@@ -1,6 +1,6 @@
 # TokenWise — System Architecture
 
-**Version:** 0.6.0 (Phase 5 Complete)
+**Version:** 0.6.1 (Phase 5 Complete + Rate Limiting)
 **Last Updated:** 2026-12-19
 
 ## Overview
@@ -137,6 +137,8 @@ backend/app/
 ├── core/                # Configuration & database
 │   ├── config.py        # Pydantic Settings
 │   └── database.py      # SQLAlchemy engine/session
+├── middleware/          # HTTP middleware
+│   └── rate_limit.py    # Per-IP sliding window rate limiting
 ├── schemas/             # Pydantic models (request/response)
 ├── services/            # Business logic
 │   ├── cost_engine/     # Cost calculation modules
@@ -413,7 +415,7 @@ Models must also support the declared `task_type`.
 
 1. **No secrets in frontend** — All API keys server-side only
 2. **Input validation** — Pydantic on backend, Zod on frontend
-3. **Rate limiting** — Configured via settings (to be implemented)
+3. **Rate limiting** — Per-IP sliding window middleware (`RateLimitMiddleware`) enforced via `RATE_LIMIT_REQUESTS` and `RATE_LIMIT_WINDOW_SECONDS` settings. Returns HTTP 429 with `Retry-After` header when exceeded.
 4. **LLM spending cap** — $5/day hard limit (configurable)
 5. **CORS** — Configured for development, restrict in production
 6. **Environment variables** — All secrets via `.env` (not committed)
