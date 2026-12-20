@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.api.v1 import api_router
+from app.middleware.rate_limit import RateLimitMiddleware
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -11,6 +12,9 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
 )
+
+# Rate limiting (per-IP sliding window)
+app.add_middleware(RateLimitMiddleware)
 
 # CORS
 app.add_middleware(

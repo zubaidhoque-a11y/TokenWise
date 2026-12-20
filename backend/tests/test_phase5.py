@@ -170,6 +170,7 @@ async def test_create_report_repository():
     from app.services.reports import create_report
 
     mock_session = AsyncMock()
+    mock_session.add = MagicMock()
     mock_session.commit = AsyncMock()
     mock_session.refresh = AsyncMock()
 
@@ -208,3 +209,157 @@ async def test_create_lead_duplicate_prevention():
     )
 
     assert existing is not None
+
+
+# ── Report response schema tests ─────────────────────────────────────
+
+def test_report_response_valid():
+    """Valid report response schema should pass with all fields."""
+    data = {
+        "id": str(uuid4()),
+        "title": "Test Report",
+        "workload_input": {"workloads": []},
+        "optimization_results": {"current_monthly_total": 100.0},
+        "current_monthly_cost": 100.0,
+        "optimized_monthly_cost": 80.0,
+        "monthly_savings": 20.0,
+        "annual_savings": 240.0,
+        "savings_percentage": 20.0,
+        "created_at": "2026-12-19T00:00:00Z",
+        "updated_at": "2026-12-19T00:00:00Z",
+    }
+    report = ReportResponse(**data)
+    assert report.title == "Test Report"
+    assert report.current_monthly_cost == 100.0
+    assert report.savings_percentage == 20.0
+
+
+def test_report_response_savings_percentage_none():
+    """Report response should allow savings_percentage to be None."""
+    data = {
+        "id": str(uuid4()),
+        "title": "Test Report",
+        "workload_input": {},
+        "optimization_results": {},
+        "current_monthly_cost": 100.0,
+        "optimized_monthly_cost": 80.0,
+        "monthly_savings": 20.0,
+        "annual_savings": 240.0,
+        "savings_percentage": None,
+        "created_at": "2026-12-19T00:00:00Z",
+        "updated_at": "2026-12-19T00:00:00Z",
+    }
+    report = ReportResponse(**data)
+    assert report.title == "Test Report"
+    assert report.current_monthly_cost == 100.0
+    assert report.savings_percentage is None
+
+
+# ── Lead response schema tests ───────────────────────────────────────
+
+def test_lead_response_valid():
+    """Valid lead response schema should pass."""
+    data = {
+        "id": str(uuid4()),
+        "email": "user@example.com",
+        "report_id": str(uuid4()),
+        "email_sent": True,
+        "email_sent_at": None,
+        "created_at": "2026-12-19T00:00:00Z",
+    }
+    lead = LeadResponse(**data)
+    assert lead.email == "user@example.com"
+    assert lead.email_sent is True
+    assert lead.email_sent_at is None
+
+
+def test_lead_response_invalid_email():
+    """Invalid email in lead response should raise validation error."""
+    with pytest.raises(ValidationError):
+        LeadResponse(
+            id=str(uuid4()),
+            email="not-an-email",
+            report_id=str(uuid4()),
+            created_at="2026-12-19T00:00:00Z",
+        )
+
+
+# ── Email service tests (mocked) ─────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_email_service_send_success():
+    """Successful email send should return True."""
+    from app.services.email import EmailService
+
+    service = EmailService()
+    service.api_key = "test-key"
+    service.from_email = "test@example.com"
+
+    with patch("httpx.AsyncClient") as mock_client:
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.text = '{"id":"email_123"}'
+        mock_client.return_value.__aenter__.return_value.post.return_value = mock_response
+
+        result = await service.send_report_email(
+            to_email="user@example.com",
+            report_title="Test Report",
+            report_id=uuid4(),
+            current_monthly_cost=100.0,
+            optimized_monthly_cost=80.0,
+            monthly_savings=20.0,
+            annual_savings=240.0,
+            savings_percentage=20.0,
+            strategies=["Model Substitution"],
+            alternatives=[],
+            created_at="2026-12-19T00:00:00Z",
+        )
+
+        assert result is True
+
+
+@pytest.mark.asyncio
+async def test_email_service_send_timeout():
+    """Email send timeout should raise EmailSendError."""
+    from app.services.email import EmailService, EmailSendError
+    import httpx
+
+    service = EmailService()
+    service.api_key = "test-key"
+    service.from_email = "test@example.com"
+
+    with patch("httpx.AsyncClient") as mock_client:
+        mock_client.return_value.__aenter__.return_value.post.side_effect = httpx.TimeoutException("timeout")
+
+        with pytest.raises(EmailSendError, match="timed out"):
+            await service.send_report_email(
+                to_email="user@example.com",
+                report_title="Test Report",
+                report_id=uuid4(),
+                current_monthly_cost=100.0,
+                optimized_monthly_cost=80.0,
+                monthly_savings=20.0,
+                annual_savings=240.0,
+                savings_percentage=20.0,
+                strategies=[],
+                alternatives=[],
+                created_at="2026-12-19T00:00:00Z",
+            )
+
+
+# ── Repository tests (mocked session) ────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_get_report_repository_returns_none_when_not_found():
+    """Repository get_report should return None when no report matches."""
+    from app.services.reports import get_report
+
+    mock_session = AsyncMock()
+    mock_result = MagicMock()
+    mock_result.scalar_one_or_none.return_value = None
+    mock_session.execute = AsyncMock(return_value=mock_result)
+
+    report = await get_report(session=mock_session, report_id=uuid4())
+
+    assert report is None
+
