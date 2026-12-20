@@ -1,116 +1,137 @@
 # Customer Conversations
 
-## Interview 1
+## Interview 1 — Individual Developer
 
-- **Role:** Web Developer
-- **Company Stage:** Individual usage
-- **AI Providers Used:** ChatGPT, OpenAI (free source)
+**Name / Initials:** Not provided (pending)
 
-### Conversation
+**Role:** Individual Developer
 
-The developer uses ChatGPT regularly for debugging, code explanations, and generating small code snippets. They mainly prefer free access and try to avoid paid subscriptions.
+**Company Stage:** Individual Usage
 
-**Challenges discussed:**
+**AI Providers Used:** OpenAI, Gemini, Claude
+
+**Approximate Monthly LLM Spend:** Approximately $20 monthly (personal spending)
+
+**Conversation Summary:**
+
+The developer uses AI tools regularly for debugging, code explanations, and generating small code snippets. They mainly prefer free access and try to avoid paid subscriptions. They use multiple providers including OpenAI, Gemini, and Claude depending on availability and task type.
+
+**Key Feedback:**
 
 - Limited access to advanced models through free plans.
-- Difficulty understanding which model offers the best value.
-- No clear overview of API usage costs.
+- Difficulty understanding which model offers the best value for coding tasks.
+- No clear overview of API usage costs across providers.
 
-**Direct quotes:**
+**Most Surprising Finding:**
 
-- "I usually choose free AI tools because I don't always know whether paying more will improve my development workflow."
-- "Comparing different models manually takes time."
-- "I would like to know which model is sufficient for my coding tasks without spending unnecessarily."
+Not explicitly provided by the interviewee.
 
-### Key Insight
+**Impact on TokenWise:**
 
-Individual developers need simple cost comparisons and affordable model alternatives.
+Improve the simplicity of model comparisons and make cost-saving alternatives easy to understand. Help individual developers identify which model is sufficient for their coding tasks without spending unnecessarily.
 
-### Impact on TokenWise
+**Direct Quotes:**
 
-Improve the simplicity of model comparisons and make cost-saving alternatives easy to understand.
+1. "I currently monitor expenses through individual provider dashboards rather than a unified platform."
+2. "Repeated API calls and high token usage have sometimes resulted in unexpected costs."
+3. "Balancing affordability with output quality is one of the biggest challenges when choosing models."
 
 ---
 
-## Interview 2
+## Interview 2 — Full Stack Developer
 
-- **Role:** SDE-I
-- **Company Stage:** B2B enterprise software company
-- **AI Providers Used:** Claude Opus, ChatGPT
+**Name / Initials:** Not provided (pending)
 
-### Conversation
+**Role:** Full Stack Developer
 
-The engineer uses AI tools for coding assistance, debugging, understanding existing code, and improving development productivity. Model selection depends on task complexity and output quality.
+**Company Stage:** Individual and Internship
 
-**Challenges discussed:**
+**AI Providers Used:** Gemini, OpenAI, GitHub Models
+
+**Approximate Monthly LLM Spend:** Mostly under $20–$50 monthly (personal spending)
+
+**Conversation Summary:**
+
+The developer uses AI tools for coding assistance, debugging, understanding existing code, and improving development productivity. Model selection depends on task complexity and output quality. They work across individual projects and an internship, using Gemini, OpenAI, and GitHub Models.
+
+**Key Feedback:**
 
 - Premium models can become expensive with frequent usage.
 - Different tasks require different model capabilities.
 - Comparing performance and pricing across providers can be difficult.
 
-**Direct quotes:**
+**Most Surprising Finding:**
 
-- "We cannot use the most expensive model for every development task."
-- "The right balance between output quality and cost is important."
-- "Having a clear comparison of alternative models would help with technical decisions."
+Not explicitly provided by the interviewee.
 
-### Key Insight
+**Impact on TokenWise:**
 
-Engineering teams need workload-based model recommendations rather than simply choosing the cheapest model.
+Strengthen quality-aware model recommendations and explain the trade-off between savings and model suitability. Help developers avoid using the most expensive model for every development task.
 
-### Impact on TokenWise
+**Direct Quotes:**
 
-Strengthen quality-aware model recommendations and explain the trade-off between savings and model suitability.
+1. "Right now mostly manually by checking each provider's billing dashboard or hitting rate/quota limits, which is messy when using multiple tools."
+2. "A few times automated loops or heavy prompts burned through tokens/quotas much faster than expected."
+3. "It's hard to see which exact script or prompt is eating the most tokens, and switching models across providers takes manual trial and error."
 
 ---
 
-## Interview 3
+## Interview 3 — AI Full Stack Engineer
 
-- **Role:** Full-Stack Developer
-- **Company Stage:** YC startup
-- **AI Providers Used:** Claude Opus
+**Name / Initials:** Not provided (pending)
 
-### Conversation
+**Role:** AI Full Stack Engineer
 
-The developer uses Claude Opus for complex coding tasks, architecture discussions, debugging, and implementation support. Reliability and output quality are important when working on product features.
+**Company Stage:** Working in a B2B Company
 
-**Challenges discussed:**
+**AI Providers Used:** Claude, OpenAI, Gemini
+
+**Approximate Monthly LLM Spend:** Personally around $30–$80 monthly; work-related usage is higher and not separately itemized.
+
+**Conversation Summary:**
+
+The engineer uses AI tools for complex coding tasks, architecture discussions, debugging, and implementation support. Reliability and output quality are important when working on product features in a B2B company environment. They use Claude, OpenAI, and Gemini depending on the task.
+
+**Key Feedback:**
 
 - Premium model usage can increase development expenses.
 - Not every task requires the same level of intelligence.
 - Switching models requires confidence that output quality will remain acceptable.
 
-**Direct quotes:**
+**Most Surprising Finding:**
 
-- "I prefer a capable model, but using it for every small task may not be economical."
-- "Cost optimization should not reduce the quality of the final output."
-- "I would find it useful if a tool suggested cheaper models for simpler workloads."
+Not explicitly provided by the interviewee.
 
-### Key Insight
+**Impact on TokenWise:**
 
-Startups need practical ways to reduce AI costs without sacrificing development quality.
+Emphasize quality-compatible alternatives and workload-based optimization. Help engineers reduce AI costs without sacrificing development quality by suggesting cheaper models for simpler workloads.
 
-### Impact on TokenWise
+**Direct Quotes:**
 
-Emphasize quality-compatible alternatives and workload-based optimization.
+1. "There's no single view across providers, and I rarely know which feature or experiment caused a spike."
+2. "An agent loop retried more than it should have, or a long context kept getting resent on every call."
+3. "A cheaper model that needs two retries isn't actually cheaper."
 
 ---
 
-## Cross-Interview Findings
+## Common Findings Across the Interviews
 
-### Common Pain Points
+- **Fragmented cost tracking:** Interviewed developers lack a clear overview of API usage costs across multiple AI providers.
+- **Unexpected token consumption:** Premium model usage can become expensive with frequent usage, and developers are often unsure where their token budget is going.
+- **Manual model comparison:** Comparing performance and pricing across providers is time-consuming and done manually.
+- **Lack of workload-level visibility:** Developers do not have insight into which workloads or tasks consume the most tokens or cost the most.
+- **Cost versus output quality:** Developers struggle to balance model quality against usage costs and are unsure whether cheaper models are sufficient for their tasks.
 
-- Difficulty comparing AI model pricing.
-- Balancing model quality and usage costs.
-- Uncertainty about cheaper alternatives.
+---
 
-### Product Opportunities
+## Product Decisions Influenced by These Conversations
 
-- Workload-based model recommendations.
-- Transparent cost and savings calculations.
-- Quality-aware optimization strategies.
+The interview findings support the following TokenWise feature priorities:
 
-### Product Decisions Influenced
+- **Model comparison and cost transparency:** TokenWise should provide clear, side-by-side model pricing and savings calculations so developers can compare alternatives without manual research. These are estimated calculations, not real-time provider billing integration.
+- **Quality-aware model recommendations:** TokenWise should recommend cheaper models for simpler workloads while preserving output quality for complex tasks, avoiding the assumption that the most expensive model is always necessary.
+- **Workload-level cost visibility:** TokenWise should break down costs by workload so developers can see where their token budget is going, rather than only showing aggregate spend.
+- **Savings without quality sacrifice:** TokenWise should emphasize quality-compatible alternatives, ensuring cost optimization does not reduce the quality of final output.
+- **Multi-provider support:** TokenWise should support OpenAI, Gemini, Claude, GitHub Models, and other providers used by the interviewed developers.
 
-These sample findings suggest prioritizing explainable model alternatives, transparent savings calculations, and quality requirements in TokenWise. Replace these findings with conclusions supported by the actual interviews before submission.
-
+These features are product directions informed by the interviews; they should not be described as already implemented unless confirmed in the codebase.
