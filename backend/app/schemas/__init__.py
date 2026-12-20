@@ -207,3 +207,27 @@ class LeadResponse(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# Public Report Sharing Schemas
+class PublicShareCreate(BaseModel):
+    report_id: uuid.UUID
+
+
+class PublicShareResponse(BaseModel):
+    share_token: str
+    public_url: str
+    is_public: bool
+
+
+class PublicReportResponse(BaseModel):
+    title: str
+    current_monthly_cost: float
+    optimized_monthly_cost: float
+    monthly_savings: float
+    annual_savings: float
+    savings_percentage: Optional[float] = None
+    optimization_results: dict
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
