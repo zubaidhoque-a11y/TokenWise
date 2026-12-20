@@ -116,6 +116,9 @@ async def test_share_page_private_report_returns_404():
 async def test_share_page_excludes_private_fields():
     """Share page HTML should not expose internal IDs or workload_input."""
     report = _mock_report()
+    report.id = "internal-db-id-123"
+    report.workload_input = {"secret_prompt": "should-not-leak"}
+    report.optimization_results = {"secret": "data"}
 
     with patch(
         "app.services.reports.get_report_by_public_token", return_value=report
@@ -127,9 +130,9 @@ async def test_share_page_excludes_private_fields():
     assert response.status_code == 200
     html = response.text
 
-    # No internal database ID
-    assert 'id=' not in html or 'og:' in html  # id= may appear in HTML attributes, check more specifically
-    # The report mock has no id attribute set, so it won't appear
+    # No internal database ID or private workload data
+    assert "internal-db-id-123" not in html
+    assert "should-not-leak" not in html
     assert "workload_input" not in html
     assert "optimization_results" not in html
 

@@ -84,8 +84,9 @@
 - Added frontend automated tests using Vitest and React Testing Library.
 - Improved dashboard charts and removed unnecessary login prompts.
 - Updated architecture, testing and build documentation.
-- Verified 148 backend tests and 20 frontend tests passed.
+- Verified 149 backend tests and 20 frontend tests passed.
 - Verified frontend production build and linting with zero errors and one pre-existing warning.
+- Hardened Phase 6 verification: fixed a weak privacy assertion in `test_share_og.py`, added a happy-path `/api/v1/reports/public/{token}` 200 test, and added frontend tests for URL token extraction and no-internal-leak. Pillow floor bumped to `>=11.3.0` (verified `font_size=` support). Rate limiting confirmed wired in `main.py`.
 
 **Learned:**
 - Implementing public report sharing using unique tokens.

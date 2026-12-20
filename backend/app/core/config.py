@@ -22,9 +22,10 @@ class Settings(BaseSettings):
     AI_PROVIDER: str = "groq"
     AI_REQUEST_TIMEOUT_SECONDS: int = 30
 
-    # Resend
-    RESEND_API_KEY: Optional[str] = None
+    # Brevo (formerly Sendinblue) for transactional emails
+    BREVO_API_KEY: Optional[str] = None
     EMAIL_FROM: str = "onboarding@tokenwise.example"
+    EMAIL_FROM_NAME: str = "TokenWise"
 
     # Security
     SECRET_KEY: str = "dev-secret-change-in-production"

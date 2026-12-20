@@ -349,6 +349,41 @@ async def test_api_get_public_report_private_report():
 
 
 @pytest.mark.asyncio
+async def test_api_get_public_report_valid_token():
+    """GET /reports/public/{token} should return 200 with public fields only."""
+    from app.services import reports as report_service
+
+    report = MagicMock()
+    report.title = "Public Report"
+    report.current_monthly_cost = 100.0
+    report.optimized_monthly_cost = 80.0
+    report.monthly_savings = 20.0
+    report.annual_savings = 240.0
+    report.savings_percentage = 20.0
+    report.optimization_results = {"current_monthly_total": 100.0}
+    report.created_at = "2026-12-19T00:00:00Z"
+    report.public_share_token = "valid-token"
+
+    with patch.object(report_service, "get_report_by_public_token", return_value=report):
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            response = await ac.get("/api/v1/reports/public/valid-token")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["title"] == "Public Report"
+    assert body["current_monthly_cost"] == 100.0
+    assert body["optimized_monthly_cost"] == 80.0
+    assert body["monthly_savings"] == 20.0
+    assert body["annual_savings"] == 240.0
+    assert body["savings_percentage"] == 20.0
+    # Internal fields must not be present in the public response
+    assert "id" not in body
+    assert "workload_input" not in body
+    assert "public_share_token" not in body
+
+
+@pytest.mark.asyncio
 async def test_api_disable_share_link_report_not_found():
     """DELETE /reports/{id}/share should return 404 for non-existent report."""
     from app.services import reports as report_service

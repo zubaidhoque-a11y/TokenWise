@@ -2,7 +2,7 @@
 
 This document describes the automated test suite for TokenWise.
 
-**Last Updated:** 2026-12-19
+**Last Updated:** 2026-12-20
 
 ## Test Overview
 
@@ -14,7 +14,9 @@ This document describes the automated test suite for TokenWise.
 | Backend AI Intake | 46 | ✅ Passing |
 | Backend Phase 5 (Reports, Leads, Email) | 20 | ✅ Passing |
 | Backend Rate Limiting | 6 | ✅ Passing |
-| **Total Backend** | **115** | ✅ **All Passing** |
+| Backend Public Sharing | 24 | ✅ Passing |
+| Backend OG / Share Pages | 10 | ✅ Passing |
+| **Total Backend** | **149** | ✅ **All Passing** |
 | Frontend TypeCheck | — | ✅ Passing |
 | Frontend Lint | — | ✅ Passing (1 warning) |
 | Frontend Build | — | ✅ Passing |
@@ -190,6 +192,57 @@ This document describes the automated test suite for TokenWise.
 - `test_rate_limit_uses_x_forwarded_for` — X-Forwarded-For used for IP extraction
 - `test_rate_limit_does_not_affect_health_endpoint_middleware_registered` — Middleware registered without breaking app startup
 
+#### `test_public_sharing.py` (24 tests)
+
+**Schema Tests (4)**
+- `test_public_share_create_valid` — Valid share creation passes
+- `test_public_share_response_valid` — Valid share response passes
+- `test_public_report_response_valid` — Valid public report response passes
+- `test_public_report_response_excludes_internal_id` — Response has no internal `id`
+
+**Service Tests (8)**
+- `test_generate_share_link_creates_token` — Generates token and marks public
+- `test_generate_share_link_report_not_found` — Returns None for missing report
+- `test_get_report_by_public_token_returns_public_report` — Returns report when token matches and public
+- `test_get_report_by_public_token_invalid_token` — Returns None for invalid token
+- `test_get_report_by_public_token_private_report` — Returns None for non-public report
+- `test_disable_public_sharing_clears_token` — Clears token and marks not public
+- `test_disable_public_sharing_report_not_found` — Returns None for missing report
+- `test_check_public_access_returns_true` / `..._returns_false` — Access checks
+
+**Model Method Tests (3)**
+- `test_generate_share_token_sets_fields` — Sets token and is_public
+- `test_generate_share_token_is_unpredictable` — Tokens differ per call
+- `test_disable_public_sharing_clears_fields` — Clears token and flag
+
+**API Endpoint Tests (9)**
+- `test_api_generate_share_link_report_not_found` — 404 for missing report
+- `test_api_generate_share_link_mismatched_id` — 400 on ID mismatch
+- `test_api_get_public_report_invalid_token` — 404 for invalid token
+- `test_api_get_public_report_private_report` — 404 for non-public report
+- `test_api_get_public_report_valid_token` — **200 with public fields only; no internal leaks**
+- `test_api_disable_share_link_report_not_found` — 404 for missing report
+- `test_api_get_share_status_report_not_found` — 404 for missing report
+- `test_api_public_report_response_excludes_internal_fields` — Schema excludes internals
+
+#### `test_share_og.py` (10 tests)
+
+**Share Page (5)**
+- `test_share_page_returns_html_with_og_metadata` — Returns HTML with og:*/twitter:* tags
+- `test_share_page_canonical_url` — og:url points to `/shared/:token`
+- `test_share_page_twitter_card_large_image` — twitter:card is summary_large_image
+- `test_share_page_invalid_token_returns_404` — 404 for invalid token
+- `test_share_page_private_report_returns_404` — 404 for non-public report
+
+**Privacy (1)**
+- `test_share_page_excludes_private_fields` — No internal ID, workload_input, or optimization_results in HTML
+
+**Preview Image (4)**
+- `test_share_image_returns_png` — 200, image/png, valid 1200×630 PNG
+- `test_share_image_invalid_token_returns_404` — 404 for invalid token
+- `test_share_image_long_title` — Handles 200-char title without error
+- `test_share_page_image_url_points_to_image_endpoint` — og:image points to `/share/:token/image`
+
 ### Running Tests
 
 ```bash
@@ -244,6 +297,23 @@ python3 -m pytest tests/ -v
 - Calls saveReport and shows success state on Save Report click
 - Shows email validation error for invalid email
 - Calls submitLead with valid email and report ID
+
+#### `PublicReportPage.test.tsx` (7 tests)
+- Renders loading state initially
+- Renders report data successfully (costs, savings, percentage, link)
+- Handles 404 not-found state
+- Handles 500 error state
+- Renders Start New Analysis link to /analyze
+- **Fetches the report using the token from the URL** (verifies `useParams` extraction)
+- **Does not leak internal data fields** (id, workload_input absent from DOM)
+
+#### `PublicReportPage.og.test.tsx` (11 tests)
+- Sets document.title when report loads
+- Sets og:title, og:type, og:url, og:description, og:image meta tags
+- Sets twitter:card, twitter:title, twitter:description, twitter:image meta tags
+- Cleans up meta tags on unmount
+
+> Note: The two hardening tests in `PublicReportPage.test.tsx` (URL token extraction and no-internal-leak) were added during Phase 6 verification but the frontend suite has not been re-run in this headless environment (no Node.js). Run `cd frontend && npm test` locally to confirm.
 
 ### Manual Verification (Phase 4)
 The following were verified manually during development:
@@ -312,7 +382,7 @@ GitHub Actions workflow (`.github/workflows/ci.yml`) runs:
 ## Quality Gates
 
 All merges require:
-- ✅ 115 backend tests passing
+- ✅ 149 backend tests passing
 - ✅ Frontend TypeScript strict check (0 errors)
 - ✅ Frontend lint (0 errors, warnings allowed)
 - ✅ Frontend production build succeeds

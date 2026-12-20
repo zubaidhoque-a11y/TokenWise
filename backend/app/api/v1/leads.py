@@ -1,12 +1,14 @@
 # Lead capture API endpoints
 import logging
-from uuid import UUID
-from fastapi import APIRouter, HTTPException, status, Depends
+
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.schemas import LeadCreate, LeadResponse, ErrorResponse
-from app.services import leads as lead_service, reports as report_service
+from app.schemas import ErrorResponse, LeadCreate, LeadResponse
+from app.services import leads as lead_service
+from app.services import reports as report_service
+from app.services.email import get_email_service
 
 logger = logging.getLogger(__name__)
 
@@ -50,16 +52,18 @@ async def create_lead(
         )
 
     try:
-        lead = await lead_service.create_lead(
+        lead = await lead_service.create_lead_and_notify(
             session=session,
             email=lead_in.email,
             report_id=lead_in.report_id,
+            email_service=get_email_service(),
+            report=report,
         )
         return LeadResponse.model_validate(lead)
     except HTTPException:
         raise
     except Exception as e:
-        logger.error("Failed to create lead: %s", str(e))
+        logger.error("Failed to create lead: %s", type(e).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to capture lead",

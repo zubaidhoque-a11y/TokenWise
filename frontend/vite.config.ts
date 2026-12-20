@@ -13,6 +13,8 @@ export default defineConfig({
   server: {
     proxy: {
       '/api/v1': 'http://localhost:8000',
+      // Serve crawler-readable share pages/images from the backend in dev
+      '/share': 'http://localhost:8000',
     },
   },
   test: {

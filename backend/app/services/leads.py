@@ -1,12 +1,104 @@
 # Lead repository
 import logging
-from typing import Optional
+from datetime import datetime, timezone
 from uuid import UUID
+
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, and_
-from app.models import Lead
+
+from app.core.config import settings
+from app.models import Lead, OptimizationReport
+from app.services.email import EmailSendError, EmailService
 
 logger = logging.getLogger(__name__)
+
+
+def _extract_email_content(
+    optimization_results: Optional[dict],
+) -> tuple[list[str], list[dict]]:
+    """Derive email strategies and alternative models from a report's results."""
+    strategies: list[str] = []
+    alternatives: list[dict] = []
+    seen_alternatives = set()
+
+    workload_results = (optimization_results or {}).get("workload_results") or []
+    for workload in workload_results:
+        for lever in workload.get("lever_breakdown") or []:
+            name = lever.get("name")
+            if name and name not in strategies:
+                strategies.append(name)
+        for alt in workload.get("alternative_models") or []:
+            key = (alt.get("provider_id"), alt.get("model_id"))
+            if key in seen_alternatives:
+                continue
+            seen_alternatives.add(key)
+            alternatives.append(
+                {
+                    "provider_id": alt.get("provider_id", ""),
+                    "model_id": alt.get("model_id", ""),
+                    "monthly_cost": float(alt.get("monthly_cost") or 0),
+                    "tier": alt.get("tier", ""),
+                }
+            )
+    return strategies, alternatives
+
+
+def _build_report_url(report: OptimizationReport) -> Optional[str]:
+    """Build a public report link when the report is shared, else None."""
+    token = getattr(report, "public_share_token", None)
+    if getattr(report, "is_public", False) and token:
+        return f"{settings.PUBLIC_BASE_URL}/shared/{token}"
+    return None
+
+
+async def create_lead_and_notify(
+    session: AsyncSession,
+    email: str,
+    report_id: UUID,
+    email_service: EmailService,
+    report: OptimizationReport,
+) -> Lead:
+    """Create a lead and attempt to email the report.
+
+    The lead is always persisted. On a successful Brevo response the lead is
+    marked email_sent=True with the current UTC timestamp; on failure the lead
+    remains email_sent=False/None and the reason is logged without secrets.
+    """
+    lead = await create_lead(session=session, email=email, report_id=report_id)
+    # Ensure the in-memory lead reflects the persisted (not-yet-sent) state.
+    lead.email_sent = False
+    lead.email_sent_at = None
+
+    try:
+        strategies, alternatives = _extract_email_content(report.optimization_results)
+        report_url = _build_report_url(report)
+        sent = await email_service.send_report_email(
+            to_email=lead.email,
+            report_title=report.title,
+            report_id=report.id,
+            current_monthly_cost=report.current_monthly_cost,
+            optimized_monthly_cost=report.optimized_monthly_cost,
+            monthly_savings=report.monthly_savings,
+            annual_savings=report.annual_savings,
+            savings_percentage=report.savings_percentage,
+            strategies=strategies,
+            alternatives=alternatives,
+            created_at=report.created_at.isoformat() if report.created_at else "",
+            report_url=report_url,
+        )
+        if sent:
+            lead.email_sent = True
+            lead.email_sent_at = datetime.now(UTC)
+            await session.commit()
+            await session.refresh(lead)
+    except EmailSendError as e:
+        logger.error(
+            "Email delivery failed for lead (report_id=%s, email=%s): %s",
+            report_id,
+            email,
+            str(e),
+        )
+    return lead
 
 
 async def create_lead(

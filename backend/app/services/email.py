@@ -1,4 +1,4 @@
-# Resend email service
+# Brevo email service (formerly Sendinblue)
 import logging
 from typing import Optional
 from uuid import UUID
@@ -7,22 +7,32 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-RESEND_API_URL = "https://api.resend.com/emails"
+BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
 
 
 class EmailSendError(Exception):
     """Raised when email delivery fails."""
 
 
+def _sanitize_error(text: Optional[str], secret: Optional[str]) -> str:
+    """Redact the API key and truncate an error body before logging."""
+    if not text:
+        return ""
+    if secret:
+        text = text.replace(secret, "***")
+    return text[:500]
+
+
 class EmailService:
-    """Service for sending transactional emails via Resend."""
+    """Service for sending transactional emails via Brevo."""
 
     def __init__(self) -> None:
-        self.api_key = settings.RESEND_API_KEY
+        self.api_key = settings.BREVO_API_KEY
         self.from_email = settings.EMAIL_FROM
+        self.from_name = settings.EMAIL_FROM_NAME
 
     def is_configured(self) -> bool:
-        """Check if Resend credentials are configured."""
+        """Check if Brevo credentials are configured."""
         return bool(self.api_key and self.from_email)
 
     async def send_report_email(
@@ -38,14 +48,16 @@ class EmailService:
         strategies: list[str],
         alternatives: list[dict],
         created_at: str,
+        report_url: Optional[str] = None,
     ) -> bool:
-        """Send an optimization report email via Resend.
+        """Send an optimization report email via Brevo.
 
-        Returns True if the email was accepted for delivery.
-        Raises EmailSendError if delivery fails.
+        Returns True if Brevo accepted the message (200/201/202).
+        Raises EmailSendError on non-2xx responses, timeouts, or connection
+        errors. The API key is never logged.
         """
         if not self.is_configured():
-            raise EmailSendError("Resend is not configured. Missing API key or from email.")
+            raise EmailSendError("Brevo is not configured. Missing API key or sender email.")
 
         subject = f"Your TokenWise AI Cost Optimization Report: {report_title}"
         html_body = self._build_email_html(
@@ -59,46 +71,50 @@ class EmailService:
             strategies=strategies,
             alternatives=alternatives,
             created_at=created_at,
+            report_url=report_url,
         )
 
         payload = {
-            "from": self.from_email,
-            "to": [to_email],
+            "sender": {"name": self.from_name, "email": self.from_email},
+            "to": [{"email": to_email}],
             "subject": subject,
-            "html": html_body,
+            "htmlContent": html_body,
         }
 
         headers = {
-            "Authorization": f"Bearer {self.api_key}",
+            "api-key": self.api_key,
             "Content-Type": "application/json",
+            "Accept": "application/json",
         }
 
         try:
             async with httpx.AsyncClient(timeout=30.0) as client:
                 response = await client.post(
-                    RESEND_API_URL,
+                    BREVO_API_URL,
                     headers=headers,
                     json=payload,
                 )
 
-            if response.status_code >= 400:
-                logger.error(
-                    "Resend API error: status=%s body=%s",
-                    response.status_code,
-                    response.text[:500],
-                )
-                raise EmailSendError(
-                    f"Email delivery failed with status {response.status_code}"
-                )
+            if response.status_code in (200, 201, 202):
+                return True
 
-            return True
+            safe_body = _sanitize_error(response.text, self.api_key)
+            logger.error(
+                "Brevo API error: status=%s body=%s",
+                response.status_code,
+                safe_body,
+            )
+            raise EmailSendError(
+                f"Email delivery failed with status {response.status_code}"
+            )
 
         except httpx.TimeoutException:
-            logger.error("Resend API request timed out")
+            logger.error("Brevo API request timed out")
             raise EmailSendError("Email delivery timed out")
         except httpx.RequestError as e:
-            logger.error("Resend API request failed: %s", str(e))
-            raise EmailSendError(f"Email delivery failed: {str(e)}")
+            # Log only the exception type so headers/URLs are never leaked.
+            logger.error("Brevo API request failed: %s", type(e).__name__)
+            raise EmailSendError(f"Email delivery failed: {type(e).__name__}")
 
     def _build_email_html(
         self,
@@ -112,6 +128,7 @@ class EmailService:
         strategies: list[str],
         alternatives: list[dict],
         created_at: str,
+        report_url: Optional[str] = None,
     ) -> str:
         """Build the HTML email body."""
         savings_pct = f"{savings_percentage:.1f}%" if savings_percentage is not None else "N/A"
@@ -157,6 +174,7 @@ class EmailService:
                     Report ID: <code>{report_id}</code><br>
                     Generated: {created_at}
                 </p>
+                {f'<p><a href="{report_url}" style="color: #2563eb; text-decoration: underline;">View your report</a></p>' if report_url else ''}
 
                 <div style="background: white; border: 1px solid #e2e8f0; border-radius: 6px; padding: 20px; margin: 20px 0;">
                     <h3 style="color: #1e293b; margin-top: 0; font-size: 18px;">Cost Summary</h3>

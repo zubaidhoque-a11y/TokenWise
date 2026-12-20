@@ -81,8 +81,8 @@ Backend configuration is in `backend/.env.example`. Copy it to `backend/.env` an
 | `GROQ_API_KEY` | Groq API key for AI workload extraction | `your-groq-api-key` |
 | `GROQ_MODEL` | Groq model for extraction | `qwen/qwen3.8-27b` |
 | `AI_REQUEST_TIMEOUT_SECONDS` | AI request timeout | `30` |
-| `RESEND_API_KEY` | Resend API key for transactional emails | `your-resend-api-key` |
-| `EMAIL_FROM` / `RESEND_FROM_EMAIL` | Sender email address | `onboarding@tokenwise.example` |
+| `BREVO_API_KEY` | Brevo API key for transactional emails | `your-brevo-api-key` |
+| `EMAIL_FROM` / `EMAIL_FROM_NAME` | Sender email address and display name | `onboarding@tokenwise.example` / `TokenWise` |
 | `SECRET_KEY` | Application secret key | `your-secret-key-change-in-production` |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | JWT token expiry | `30` |
 | `RATE_LIMIT_REQUESTS` | Rate limit request count | `100` |
@@ -232,13 +232,28 @@ Five key technical decisions and their trade-offs:
 - ✅ API service functions — saveReport, getReport, submitLead
 - ✅ LeadCapture component — React Hook Form + Zod validation, loading/success/error states
 - ✅ ResultsPage integration — "Email Report" tab
-- ✅ All 102 backend tests passing (89 original + 13 Phase 5)
+- ✅ All 102 backend tests passing at Phase 5 completion (89 original + 13 Phase 5)
 - ✅ Frontend TypeScript strict mode, lint (1 warning), and production build passing
 
+## Phase 6: Public Report Sharing, OG Metadata & Preview Images
+
+### Completed
+- ✅ Public sharing via unique tokens — `public_share_token` (unique, indexed, nullable) and `is_public` (default False) on `OptimizationReport`
+- ✅ Secure token generation (`secrets.token_urlsafe(32)`) and validation requiring token match AND `is_public=True`
+- ✅ `GET /api/v1/reports/public/{token}` returns only public fields (no internal ID, workload_input, or share token)
+- ✅ Crawler-readable HTML at `GET /share/{token}` with Open Graph (`og:type/url/title/description/image`) and Twitter (`twitter:card/title/description/image`) meta tags; real users are redirected to the SPA at `/shared/:token`
+- ✅ Branded PNG preview at `GET /share/{token}/image` (1200×630, Pillow, public data only: title + savings)
+- ✅ Frontend `PublicReportPage` at `/shared/:token` with loading/not-found/error states and progressive `document.title`/meta enhancement
+- ✅ Per-IP rate-limiting middleware (`RateLimitMiddleware`, 429 + `Retry-After`)
+- ✅ Automated tests: 149 backend + frontend (Vitest) — see `TESTS.md`
+- ✅ `PUBLIC_BASE_URL` setting (default `http://localhost:5173`) for canonical OG/image URLs
+
+### Deployment requirement
+- Set `PUBLIC_BASE_URL` to the public frontend origin (e.g. `https://app.example.com`) in production.
+- Ensure `/share/*` is routed to the backend (reverse proxy) or served from the same origin as the frontend so crawler URLs resolve. The frontend dev proxy (`/share` → backend) covers local development.
+
 ### In Progress / Next Phase
-- ⏳ Public report sharing (Phase 6)
-- ✅ Per-IP rate limiting middleware (`RateLimitMiddleware`)
-- ✅ Frontend automated tests (Vitest + React Testing Library)
+- ⏳ Production deployment and external social-preview validation (requires a live URL; not runnable in this environment)
 
 ## Screenshots and Demo
 

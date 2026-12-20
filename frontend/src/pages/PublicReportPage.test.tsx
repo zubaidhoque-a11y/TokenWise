@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { render, screen, waitFor } from "@testing-library/react"
-import { MemoryRouter } from "react-router-dom"
+import { MemoryRouter, Route, Routes } from "react-router-dom"
 import { PublicReportPage } from "./PublicReportPage"
 import type { PublicReportResponse } from "@/types/workload"
 
@@ -38,7 +38,9 @@ afterEach(() => {
 function renderWithRouter(token: string) {
   return render(
     <MemoryRouter initialEntries={[`/shared/${token}`]}>
-      <PublicReportPage />
+      <Routes>
+        <Route path="/shared/:token" element={<PublicReportPage />} />
+      </Routes>
     </MemoryRouter>
   )
 }
@@ -138,5 +140,32 @@ describe("PublicReportPage", () => {
 
     const link = screen.getByRole("link", { name: /start new analysis/i })
     expect(link).toHaveAttribute("href", "/analyze")
+  })
+
+  it("fetches the report using the token from the URL", async () => {
+    vi.mocked(getPublicReport).mockResolvedValue(mockReport as any)
+
+    renderWithRouter("url-token-abc")
+
+    await waitFor(() => {
+      expect(getPublicReport).toHaveBeenCalledWith("url-token-abc")
+    })
+  })
+
+  it("does not leak internal data fields", async () => {
+    vi.mocked(getPublicReport).mockResolvedValue({
+      ...mockReport,
+      id: "internal-id",
+      workload_input: { secret: "data" },
+    } as any)
+
+    renderWithRouter("test-token-123")
+
+    await waitFor(() => {
+      expect(screen.getByText("Monthly AI Cost Optimization")).toBeInTheDocument()
+    })
+
+    expect(screen.queryByText("internal-id")).not.toBeInTheDocument()
+    expect(screen.queryByText(/secret/)).not.toBeInTheDocument()
   })
 })
