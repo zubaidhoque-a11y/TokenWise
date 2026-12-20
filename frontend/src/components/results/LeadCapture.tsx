@@ -37,6 +37,7 @@ export function LeadCapture({ results, workloads }: LeadCaptureProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<LeadForm>({
+    mode: "onBlur",
     resolver: zodResolver(leadSchema),
     defaultValues: { email: "" },
   });

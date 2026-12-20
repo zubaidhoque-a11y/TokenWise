@@ -1,10 +1,38 @@
 'use client'
 
-import { Link } from 'react-router-dom'
+import { useCallback } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Monitor } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
+const NAVBAR_HEIGHT = 80
+
 export function Hero() {
+  const navigate = useNavigate()
+
+  const scrollToSection = useCallback(
+    (id: string) => {
+      const element = document.getElementById(id)
+      if (!element) return
+      const elementTop = element.getBoundingClientRect().top + window.pageYOffset
+      window.scrollTo({
+        top: elementTop - NAVBAR_HEIGHT,
+        behavior: 'smooth',
+      })
+    },
+    []
+  )
+
+  const handleHowItWorksClick = useCallback(() => {
+    if (window.location.pathname !== '/') {
+      navigate('/')
+    }
+    // Allow navigation to complete before scrolling (cross-page)
+    setTimeout(() => {
+      scrollToSection('how-it-works')
+    }, 100)
+  }, [navigate, scrollToSection])
+
   return (
     <section className="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden">
       <div className="mx-auto max-w-7xl px-6 lg:px-8 relative z-10">
@@ -13,7 +41,7 @@ export function Hero() {
             <span className="relative flex h-1.5 w-1.5 rounded-full bg-primary">
               <span className="absolute inset-0 animate-ping rounded-full mix-blend-multiply opacity-75 bg-primary" />
             </span>
-            Public beta — free cost analysis
+            TOKENWISE × CREDEX - Intelligent AI Cost Optimization.
           </div>
           <h1 className="text-5xl font-bold tracking-tight text-foreground sm:text-6xl">
             Know your{' '}
@@ -31,10 +59,13 @@ export function Hero() {
                 Analyze My AI Costs <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>
-            <Button variant="outline" asChild size="lg" className="w-full sm:w-auto">
-              <Link to="/how-it-works">
-                <Monitor className="mr-2 h-4 w-4" /> How it works
-              </Link>
+            <Button
+              variant="outline"
+              size="lg"
+              className="w-full sm:w-auto"
+              onClick={handleHowItWorksClick}
+            >
+              <Monitor className="mr-2 h-4 w-4" /> How it works
             </Button>
           </div>
         </div>

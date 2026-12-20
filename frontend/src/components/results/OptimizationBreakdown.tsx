@@ -12,7 +12,17 @@ import {
   TableCaption,
 } from "@/components/ui/table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import type { RenderableText, TooltipContentProps } from "recharts";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  LabelList,
+} from "recharts";
 import { DollarSign, TrendingDown, Check, HelpCircle } from "lucide-react";
 import type { OptimizeResponse, WorkloadItem, OptimizationLever } from "@/types/workload";
 import { formatCurrency } from "@/services/api";
@@ -110,6 +120,34 @@ export function OptimizationBreakdown({ results }: OptimizationBreakdownProps) {
   const totalMonthlySavings = Number(results.monthly_savings);
   const hasAnySavings = appliedStrategies.length > 0;
 
+  const strategyChartData = appliedStrategies.map((s) => ({
+    name: s.label,
+    savings: s.totalSavings,
+  }));
+  const maxSavings = Math.max(...strategyChartData.map((s) => s.savings), 1);
+
+  function StrategySavingsTooltip({
+    active,
+    payload,
+    label,
+  }: TooltipContentProps) {
+    if (!active || !payload || payload.length === 0) return null;
+    const entry = payload[0];
+    const savings = typeof entry?.payload?.savings === "number" ? entry.payload.savings : 0;
+    const pct = totalMonthlySavings > 0 ? ((savings / totalMonthlySavings) * 100).toFixed(1) : "0.0";
+    return (
+      <div className="bg-card border border-border p-3 rounded-lg shadow-md">
+        <div className="text-sm font-medium text-foreground mb-1">{String(label || "")}</div>
+        <div className="flex items-baseline gap-1">
+          <span className="font-mono font-semibold text-green-600">
+            {formatCurrency(savings)}/mo
+          </span>
+          <span className="text-xs text-muted-foreground">({pct}% of total)</span>
+        </div>
+      </div>
+    );
+  }
+
   const summaryCards = (
     <div className="grid gap-4 md:grid-cols-3">
       <Card>
@@ -188,21 +226,49 @@ export function OptimizationBreakdown({ results }: OptimizationBreakdownProps) {
         <CardContent>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={appliedStrategies.map((s) => ({ name: s.label, savings: s.totalSavings }))}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
-                <XAxis dataKey="name" className="text-xs" />
+              <BarChart
+                data={strategyChartData}
+                layout="vertical"
+                margin={{ left: 88, right: 120, top: 16, bottom: 16 }}
+                barCategoryGap={24}
+              >
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} className="stroke-border" />
                 <YAxis
-                  label={{ value: "Monthly Savings (USD)", angle: -90, position: "insideLeft" }}
-                  tickFormatter={(val) => `$${val}`}
-                  className="text-xs"
+                  dataKey="name"
+                  type="category"
+                  width={88}
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: "#334155", fontSize: 11, fontWeight: 500 }}
+                />
+                <XAxis
+                  type="number"
+                  domain={[0, maxSavings * 1.35]}
+                  tick={{ fill: "#647488", fontSize: 10 }}
+                  tickFormatter={(val) =>
+                    `$${val.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`
+                  }
+                  axisLine={false}
+                  tickLine={false}
                 />
                 <Tooltip
-                  labelFormatter={((label: unknown) => String(label)) as unknown as (label: React.ReactNode, payload: readonly unknown[]) => React.ReactNode}
-                  formatter={((value: unknown) => formatCurrency(Number(value))) as unknown as (value: unknown, name: unknown, item: unknown, index: number, payload: unknown) => React.ReactNode}
-                  contentStyle={{ borderRadius: 8, border: "1px solid hsl(var(--border))" }}
+                  content={StrategySavingsTooltip}
+                  cursor={{ fill: "transparent" }}
                 />
-                <Legend verticalAlign="top" align="center" />
-                <Bar dataKey="savings" fill="#10b981" radius={[4, 4, 0, 0]} />
+                <LabelList
+                  dataKey="savings"
+                  position="right"
+                  offset={8}
+                  formatter={(label: RenderableText): string =>
+                    formatCurrency(
+                      typeof label === "number" ? label : Number(label as number | string) || 0
+                    )
+                  }
+                  fill="#334155"
+                  fontSize={11}
+                  fontWeight={600}
+                />
+                <Bar dataKey="savings" fill="#3b82f6" radius={[0, 6, 6, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

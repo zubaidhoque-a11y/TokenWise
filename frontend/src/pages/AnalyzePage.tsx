@@ -127,30 +127,23 @@ export function AnalyzePage() {
   return (
     <div className="min-h-screen bg-background">
       <nav className="fixed top-0 w-full z-50 border-b border-border/60 bg-background/80 backdrop-blur-md">
-        <div className="flex items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-4">
-            <Link to="/" className="flex items-center gap-2">
-              <ArrowLeft className="h-5 w-5 text-muted-foreground hover:text-foreground transition-colors" />
-              <span className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
-                Back to Home
-              </span>
-            </Link>
-            <div className="h-6 w-px bg-border" />
-            <Link to="/analyze" className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <BarChart3 className="h-5 w-5" />
-              </div>
-              <span className="text-xl font-bold tracking-tight">TokenWise</span>
-            </Link>
+          <div className="flex items-center justify-between px-6 py-4">
+            <div className="flex items-center gap-4">
+              <Link to="/" className="flex items-center gap-2">
+                <ArrowLeft className="h-5 w-5 text-muted-foreground hover:text-foreground transition-colors" />
+                <span className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+                  Back to Home
+                </span>
+              </Link>
+              <div className="h-6 w-px bg-border" />
+              <Link to="/analyze" className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                  <BarChart3 className="h-5 w-5" />
+                </div>
+                <span className="text-xl font-bold tracking-tight">TokenWise</span>
+              </Link>
+            </div>
           </div>
-          <div className="flex items-center gap-4">
-            <Button variant="outline" size="sm" onClick={() => {
-              alert('Login is coming soon.')
-            }}>
-              Log in
-            </Button>
-          </div>
-        </div>
       </nav>
 
       <main className="pt-24 pb-12 px-6">

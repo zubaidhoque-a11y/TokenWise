@@ -1,19 +1,48 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Sparkles, Menu, X } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 
 const navLinks = [
-  { href: '#how-it-works', label: 'How it works' },
-  { href: '#features', label: 'Features' },
-  { href: '#faq', label: 'FAQ' },
+  { href: '/#features', label: 'Features' },
+  { href: '/#how-it-works', label: 'How It Works' },
 ]
+
+const NAVBAR_HEIGHT = 80
 
 export function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+
+  // Handle smooth scroll with offset when landing on page with hash (cross-page navigation)
+  useEffect(() => {
+    if (window.location.hash) {
+      const id = window.location.hash.slice(1)
+      const element = document.getElementById(id)
+      if (element) {
+        const elementTop = element.getBoundingClientRect().top + window.pageYOffset
+        window.scrollTo({ top: elementTop - NAVBAR_HEIGHT, behavior: 'smooth' })
+      }
+    }
+  }, [])
+
+  const scrollToSection = useCallback(
+    (href: string, e?: React.MouseEvent) => {
+      if (e) e.preventDefault()
+      setIsMobileMenuOpen(false)
+      const id = href.split('#')[1]
+      if (!id) return
+      const element = document.getElementById(id)
+      if (!element) return
+      const elementTop = element.getBoundingClientRect().top + window.pageYOffset
+      window.scrollTo({
+        top: elementTop - NAVBAR_HEIGHT,
+        behavior: 'smooth',
+      })
+    },
+    []
+  )
 
   return (
     <nav className="fixed top-0 w-full z-50 border-b border-border/60 bg-background/80 backdrop-blur-md">
@@ -29,28 +58,16 @@ export function Navbar() {
             <a
               key={link.href}
               href={link.href}
-              className={cn(
-                'transition-colors hover:text-primary',
-              )}
+              onClick={(e) => scrollToSection(link.href, e)}
+              className="transition-colors hover:text-primary cursor-pointer"
             >
               {link.label}
             </a>
           ))}
-          <a href="#pricing" className="transition-colors hover:text-primary text-sm font-medium text-muted-foreground" onClick={(e) => {
-            e.preventDefault()
-            alert('Pricing is coming soon.')
-          }}>
-            Pricing
-          </a>
         </div>
         <div className="flex items-center gap-4">
-          <Button variant="outline" size="sm" onClick={() => {
-            alert('Login is coming soon.')
-          }}>
-            Log in
-          </Button>
           <Button asChild>
-            <Link to="/analyze">Analyze My AI Costs</Link>
+            <Link to="/analyze">Get Started</Link>
           </Button>
           <Button
             className="md:hidden"
@@ -70,32 +87,14 @@ export function Navbar() {
               <a
                 key={link.href}
                 href={link.href}
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="block text-sm font-medium text-muted-foreground hover:text-primary transition-colors py-2"
+                onClick={(e) => scrollToSection(link.href, e)}
+                className="block text-sm font-medium text-muted-foreground hover:text-primary transition-colors py-2 cursor-pointer"
               >
                 {link.label}
               </a>
             ))}
-            <a
-              href="#pricing"
-              onClick={(e) => {
-                e.preventDefault()
-                setIsMobileMenuOpen(false)
-                alert('Pricing is coming soon.')
-              }}
-              className="block text-sm font-medium text-muted-foreground hover:text-primary transition-colors py-2"
-            >
-              Pricing
-            </a>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setIsMobileMenuOpen(false)
-                alert('Login is coming soon.')
-              }}
-              className="w-full"
-            >
-              Log in
+            <Button asChild className="w-full">
+              <Link to="/analyze">Get Started</Link>
             </Button>
           </div>
         </div>

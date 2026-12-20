@@ -1,7 +1,18 @@
 "use client";
 
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import type { RenderableText } from "recharts";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Legend,
+  LabelList,
+} from "recharts";
 import type { OptimizeResponse } from "@/types/workload";
 import { formatCurrency } from "@/services/api";
 
@@ -9,16 +20,22 @@ interface CostComparisonChartProps {
   results: OptimizeResponse;
 }
 
+const CURRENT_COLOR = "#64748b"; // neutral slate
+const OPTIMIZED_COLOR = "#3b82f6"; // TokenWise blue
+
 export function CostComparisonChart({ results }: CostComparisonChartProps) {
   const currentCost = Number(results.current_monthly_total);
   const optimizedCost = Number(results.recommended_monthly_total);
   const savings = Number(results.monthly_savings);
+  const pctReduction = currentCost > 0 ? (savings / currentCost) * 100 : 0;
   const hasSavings = savings > 0;
 
   const chartData = [
-    { name: "Current", value: currentCost, fill: "#ef4444" },
-    { name: "Optimized", value: optimizedCost, fill: "#10b981" },
+    { name: "Current Monthly Cost", value: currentCost, fill: CURRENT_COLOR },
+    { name: "Optimized Monthly Cost", value: optimizedCost, fill: OPTIMIZED_COLOR },
   ];
+
+  const maxValue = Math.max(currentCost, optimizedCost, 1);
 
   return (
     <Card>
@@ -29,35 +46,79 @@ export function CostComparisonChart({ results }: CostComparisonChartProps) {
             Comparison of your current LLM spend versus the optimized configuration.
           </CardDescription>
         </div>
-        <div className="flex items-center gap-2 text-sm">
+        <div className="flex items-center gap-3 text-sm">
           <span className={`font-medium ${hasSavings ? "text-green-600" : "text-muted-foreground"}`}>
-            {hasSavings ? "Savings: " : "No savings: "}
+            {hasSavings ? "Monthly Savings:" : "No Savings:"}
           </span>
           <span className={`font-mono font-semibold ${hasSavings ? "text-green-600" : "text-muted-foreground"}`}>
             {formatCurrency(savings)}
           </span>
+          {hasSavings && (
+            <span className="font-medium text-muted-foreground">
+              ({pctReduction.toFixed(1)}% reduction)
+            </span>
+          )}
         </div>
       </CardHeader>
       <CardContent>
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
-              <XAxis dataKey="name" className="text-sm font-medium" />
+            <BarChart
+              data={chartData}
+              layout="vertical"
+              margin={{ left: 6, right: 130, top: 16, bottom: 16 }}
+              barCategoryGap={40}
+            >
+              <CartesianGrid strokeDasharray="3 3" horizontal={false} className="stroke-border" />
               <YAxis
-                label={{ value: "Monthly Cost (USD)", angle: -90, position: "insideLeft" }}
-                tickFormatter={(val) => `$${val}`}
-                className="text-xs"
-                domain={["auto", "auto"]}
+                dataKey="name"
+                type="category"
+                width={140}
+                tickLine={false}
+                axisLine={false}
+                tick={{ fill: "#334155", fontSize: 13, fontWeight: 500 }}
+              />
+              <XAxis
+                type="number"
+                domain={[0, maxValue * 1.4]}
+                tick={{ fill: "#647488", fontSize: 11 }}
+                tickFormatter={(val) => `$${val.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`}
+                axisLine={false}
+                tickLine={false}
               />
               <Tooltip
-                labelFormatter={((label: unknown) => String(label)) as unknown as (label: React.ReactNode, payload: readonly unknown[]) => React.ReactNode}
-                formatter={((value: unknown) => formatCurrency(Number(value))) as unknown as (value: unknown, name: unknown, item: unknown, index: number, payload: unknown) => React.ReactNode}
-                contentStyle={{ borderRadius: 8, border: "1px solid hsl(var(--border))" }}
+                labelFormatter={(label: React.ReactNode): React.ReactNode => String(label)}
+                formatter={
+                  (
+                    value: unknown,
+                    _name: unknown,
+                    _item: unknown,
+                    _index: number,
+                    _payload: unknown,
+                  ): React.ReactNode => formatCurrency(Number(value))
+                }
+                contentStyle={{
+                  borderRadius: 8,
+                  border: "1px solid hsl(var(--border))",
+                  backgroundColor: "hsl(var(--card))",
+                  color: "hsl(var(--card-foreground))",
+                }}
+                cursor={{ fill: "transparent" }}
               />
-              <Legend verticalAlign="top" align="center" />
+              <Legend verticalAlign="top" align="right" height={36} />
+              <LabelList
+                dataKey="value"
+                position="right"
+                offset={8}
+                formatter={(label: RenderableText): string =>
+                  formatCurrency(typeof label === "number" ? label : Number(label as number | string) || 0)
+                }
+                fill="#334155"
+                fontSize={12}
+                fontWeight={600}
+              />
               {chartData.map((entry) => (
-                <Bar key={entry.name} dataKey="value" fill={entry.fill} radius={[4, 4, 0, 0]} />
+                <Bar key={entry.name} dataKey="value" fill={entry.fill} radius={[0, 6, 6, 0]} />
               ))}
             </BarChart>
           </ResponsiveContainer>
