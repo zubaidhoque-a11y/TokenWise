@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.models import Lead, OptimizationReport
 from app.services.email import EmailSendError, EmailService
+from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -88,7 +89,7 @@ async def create_lead_and_notify(
         )
         if sent:
             lead.email_sent = True
-            lead.email_sent_at = datetime.now(UTC)
+            lead.email_sent_at = datetime.now(timezone.utc)
             await session.commit()
             await session.refresh(lead)
     except EmailSendError as e:

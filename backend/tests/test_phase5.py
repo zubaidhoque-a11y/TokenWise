@@ -504,7 +504,7 @@ def _make_report_mock():
     report.monthly_savings = 20.0
     report.annual_savings = 240.0
     report.savings_percentage = 20.0
-    report.created_at = datetime(2026, 1, 1, tzinfo=UTC)
+    report.created_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
     report.optimization_results = {
         "workload_results": [
             {
@@ -603,8 +603,8 @@ async def test_api_create_lead_calls_email_service_and_marks_sent():
         email="user@example.com",
         report_id=report_id,
         email_sent=True,
-        email_sent_at=datetime.now(UTC),
-        created_at=datetime.now(UTC),
+        email_sent_at=datetime.now(timezone.utc),
+        created_at=datetime.now(timezone.utc),
     )
     sentinel_email_service = MagicMock()
 
@@ -644,7 +644,7 @@ async def test_api_create_lead_returns_false_when_notification_fails():
         report_id=report_id,
         email_sent=False,
         email_sent_at=None,
-        created_at=datetime.now(UTC),
+        created_at=datetime.now(timezone.utc),
     )
 
     with patch.object(report_service, "get_report", return_value=report), patch.object(
@@ -662,6 +662,31 @@ async def test_api_create_lead_returns_false_when_notification_fails():
     assert response.status_code == 201
     assert response.json()["email_sent"] is False
     assert response.json()["email_sent_at"] is None
+
+
+@pytest.mark.asyncio
+async def test_api_create_lead_duplicate_returns_409():
+    """POST /leads should return 409 when a lead already exists for the report."""
+    from app.services import leads as lead_service, reports as report_service
+
+    report_id = uuid4()
+    report = MagicMock()
+    report.id = report_id
+
+    with patch.object(report_service, "get_report", return_value=report), patch.object(
+        lead_service, "get_lead_by_email_and_report", return_value=MagicMock()
+    ):
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            response = await ac.post(
+                "/api/v1/leads",
+                json={"email": "user@example.com", "report_id": str(report_id)},
+            )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        "A lead with this email already exists for this report"
+    )
 
 
 @pytest.mark.asyncio
