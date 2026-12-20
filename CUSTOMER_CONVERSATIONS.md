@@ -2,8 +2,6 @@
 
 ## Interview 1 — Individual Developer
 
-**Name / Initials:** Not provided (pending)
-
 **Role:** Individual Developer
 
 **Company Stage:** Individual Usage
@@ -40,8 +38,6 @@ Improve the simplicity of model comparisons and make cost-saving alternatives ea
 
 ## Interview 2 — Full Stack Developer
 
-**Name / Initials:** Not provided (pending)
-
 **Role:** Full Stack Developer
 
 **Company Stage:** Individual and Internship
@@ -77,8 +73,6 @@ Strengthen quality-aware model recommendations and explain the trade-off between
 ---
 
 ## Interview 3 — AI Full Stack Engineer
-
-**Name / Initials:** Not provided (pending)
 
 **Role:** AI Full Stack Engineer
 
