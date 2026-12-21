@@ -2,6 +2,8 @@
 
 **Know your AI costs. Optimize every token.**
 
+**Last updated:** 2026-12-21
+
 TokenWise helps developers, startups, and engineering teams understand their monthly LLM API expenditure and discover ways to reduce their AI infrastructure costs.
 
 ## Features
@@ -32,16 +34,16 @@ TokenWise helps developers, startups, and engineering teams understand their mon
 
 **Integrations**
 - Groq API for workload extraction
-- Resend API for transactional email reports
+- Brevo API for transactional email reports
 
 **Deployment**
-- Deployment pending — no production URLs verified
+- Deployment pending — no production URLs, CI pipeline, or deployed environment verified
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 20.19+ or 22.12+ (required by Vite 8)
 - Python 3.12+
 - PostgreSQL (or Supabase)
 
@@ -83,11 +85,11 @@ Backend configuration is in `backend/.env.example`. Copy it to `backend/.env` an
 | `AI_REQUEST_TIMEOUT_SECONDS` | AI request timeout | `30` |
 | `BREVO_API_KEY` | Brevo API key for transactional emails | `your-brevo-api-key` |
 | `EMAIL_FROM` / `EMAIL_FROM_NAME` | Sender email address and display name | `onboarding@tokenwise.example` / `TokenWise` |
-| `SECRET_KEY` | Application secret key | `your-secret-key-change-in-production` |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | JWT token expiry | `30` |
+| `SECRET_KEY` | Reserved application secret (not used for authentication) | `your-secret-key-change-in-production` |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Reserved JWT expiry setting (not used; no authentication or accounts) | `30` |
 | `RATE_LIMIT_REQUESTS` | Rate limit request count | `100` |
 | `RATE_LIMIT_WINDOW_SECONDS` | Rate limit window in seconds | `60` |
-| `MAX_DAILY_LLM_COST_USD` | Daily AI spending cap (monitored, not hard-enforced) | `5.0` |
+| `MAX_DAILY_LLM_COST_USD` | Documented daily AI spending cap (defined but not enforced or monitored) | `5.0` |
 
 Never commit real secrets to version control.
 
@@ -113,7 +115,6 @@ TokenWise/
 │   ├── alembic/        # Database migrations
 │   ├── tests/          # Pytest tests
 │   └── ...
-├── .github/workflows/  # CI/CD
 ```
 
 ## Documentation
@@ -123,18 +124,31 @@ Documentation files are stored at the repository root (not in a `docs/` director
 1. `README.md` — This file
 2. `ARCHITECTURE.md` — System architecture
 3. `BUILD_LOG.md` — Daily build entries
-4. `RETRO.md` — Retrospective **(missing — not yet created)**
+4. `RETRO.md` — Retrospective
 5. `TESTS.md` — Test documentation
 6. `PRICING_SOURCES.md` — Model pricing sources
 7. `MODEL_TIERS.md` — Quality tier definitions
 8. `PROMPTS.md` — AI prompts and schemas
-9. `GTM.md` — Go-to-market strategy **(missing — not yet created)**
-10. `UNIT_ECONOMICS.md` — Unit economics analysis **(missing — not yet created)**
-11. `CUSTOMER_CONVERSATIONS.md` — Customer interviews **(missing — not yet created)**
-12. `LANDING_COPY.md` — Landing page copy **(missing — not yet created)**
-13. `METRICS.md` — Success metrics **(missing — not yet created)**
+9. `GTM.md` — Go-to-market strategy
+10. `UNIT_ECONOMICS.md` — Unit economics analysis
+11. `CUSTOMER_CONVERSATIONS.md` — Customer interviews
+12. `LANDING_COPY.md` — Landing page copy
+13. `METRICS.md` — Success metrics
 
-Of the 13 required documentation files, 7 exist and 6 are pending creation.
+All 13 required documentation files exist.
+
+## Verification Status
+
+- Backend: 231/231 tests passing (`pytest -q`).
+- Frontend: 38/38 Vitest tests passing across 4 test files.
+
+Counts above reflect the current suite; older phase counts below are historical snapshots.
+
+## Authentication and Data Storage
+
+**Authentication:** There is no authentication, login, signup, or user-account system. API requests are not authenticated, and collected email addresses are used only for report delivery or lead capture, not as an identity. JWT/session-related settings in the example environment are reserved and unused.
+
+**Storage:** Unsaved workload data and results live in browser storage and route state: `localStorage` persists the workload form/draft until cleared, while `sessionStorage` holds analyze/results payloads until the tab is closed. PostgreSQL stores `optimization_reports` and `leads` only when a user explicitly saves a report or submits a lead. There is no automatic persistence of analyses and no per-user data because there are no accounts.
 
 ## Engineering Trade-offs
 
@@ -156,9 +170,9 @@ Five key technical decisions and their trade-offs:
    - *Reasoning:* Prevents recommending models that cannot meet the user's quality needs.
    - *Disadvantage:* May not show the maximum possible savings if a lower-tier model would technically work but doesn't meet the stated quality bar.
 
-5. **Session-based results handling before database persistence** — Optimization results are stored in browser sessionStorage and route state; no database persistence exists yet.
-   - *Reasoning:* Avoids the complexity of database schema, authentication, and migrations before core functionality is validated.
-   - *Disadvantage:* Results are lost on browser data clear or when accessing from a different device; no report history or user accounts.
+5. **Browser-first results, with optional database persistence for saved reports** — Unsaved optimization results are stored in browser sessionStorage and route state; PostgreSQL stores reports and leads only when a user explicitly saves or submits one.
+   - *Reasoning:* Avoids the complexity of authentication, per-user storage, and migrations for core validation while still supporting saved reports and lead capture.
+   - *Disadvantage:* Unsaved results are lost on browser data clear or when accessing from a different device; saved reports are not tied to a user account, and there is no per-user report history.
 
 ## Phase 2 Implementation Status
 
@@ -185,21 +199,21 @@ Five key technical decisions and their trade-offs:
   - `GET /api/v1/models` — Full model catalog
   - `POST /api/v1/optimize` — Cost optimization
 - ✅ Results view with summary cards, charts (Recharts), comparison tables
-- ✅ All 89 backend tests passing (46 AI intake + 35 cost engine + 7 API + 1 health)
+- ✅ All 89 backend tests passing at that time (historical snapshot; current suite: 231/231)
 - ✅ Frontend TypeScript strict mode, lint (1 warning), and production build passing
 
 ## Phase 3 Implementation Status
 
 ### Completed
 - ✅ AI natural-language workload intake at `/analyze` (AI tab)
-- ✅ Groq API integration for structured extraction (llama-3.3-70b-versatile)
+- ✅ Groq API integration for structured extraction (`qwen/qwen3.8-27b`)
 - ✅ System prompt + user prompt template with JSON schema in `PROMPTS.md`
 - ✅ Backend AI services: GroqClient, IntakeService, Parser, Prompts, Exceptions
 - ✅ API endpoint: `POST /api/v1/intake/parse` with validation & error mapping
 - ✅ Frontend: AIWorkloadIntake (description input + examples), ExtractedWorkloadReview (editable table with inferred/missing indicators)
 - ✅ Tab-based UI switching between AI Intake and Manual Entry
 - ✅ 46 automated backend AI intake tests (8 GroqClient + 21 IntakeService + 10 Parser + 7 IntakeAPI)
-- ✅ All 89 backend tests passing (43 Phase 1/2 + 46 Phase 3)
+- ✅ All 89 backend tests passing at that time (historical snapshot: 43 Phase 1/2 + 46 Phase 3; current suite: 231/231)
 - ✅ Frontend TypeScript strict mode, lint (1 warning), and production build passing
 - ✅ Deterministic cost engine remains unchanged — AI only extracts structure, never calculates costs
 
@@ -213,7 +227,7 @@ Five key technical decisions and their trade-offs:
 - ✅ Plain-English explanations — overall results, strategy explanations, recommendation explanations, workload-specific insights
 - ✅ Responsive dashboard layouts, accessibility improvements, loading/empty/error states
 - ✅ All results dashboard sections integrated with navigation
-- ✅ Backend: All 89 backend tests passing (46 AI intake + 35 cost engine + 7 API + 1 health)
+- ✅ Backend: All 89 backend tests passing at that time (historical snapshot; current suite: 231/231)
 - ✅ Frontend TypeScript strict mode, lint (1 warning), and production build passing
 
 ## Phase 5: Database, Lead Capture & Email Reports
@@ -223,7 +237,7 @@ Five key technical decisions and their trade-offs:
 - ✅ Alembic migration — 1d083ba153a4 for optimization_reports and leads tables
 - ✅ Pydantic schemas — ReportCreate, ReportResponse, LeadCreate, LeadResponse
 - ✅ Repository layer — report and lead CRUD using existing async_session_maker
-- ✅ Resend email service — httpx-based client with mocked fallback when credentials unavailable
+- ✅ Brevo email service — httpx-based client with mocked fallback when credentials unavailable
 - ✅ API endpoints:
   - `POST /api/v1/reports` — Save an optimization report
   - `GET /api/v1/reports/{report_id}` — Retrieve a saved report
@@ -232,7 +246,7 @@ Five key technical decisions and their trade-offs:
 - ✅ API service functions — saveReport, getReport, submitLead
 - ✅ LeadCapture component — React Hook Form + Zod validation, loading/success/error states
 - ✅ ResultsPage integration — "Email Report" tab
-- ✅ All 102 backend tests passing at Phase 5 completion (89 original + 13 Phase 5)
+- ✅ All 102 backend tests passing at Phase 5 completion (historical snapshot: 89 original + 13 Phase 5; current suite: 231/231)
 - ✅ Frontend TypeScript strict mode, lint (1 warning), and production build passing
 
 ## Phase 6: Public Report Sharing, OG Metadata & Preview Images
@@ -245,7 +259,7 @@ Five key technical decisions and their trade-offs:
 - ✅ Branded PNG preview at `GET /share/{token}/image` (1200×630, Pillow, public data only: title + savings)
 - ✅ Frontend `PublicReportPage` at `/shared/:token` with loading/not-found/error states and progressive `document.title`/meta enhancement
 - ✅ Per-IP rate-limiting middleware (`RateLimitMiddleware`, 429 + `Retry-After`)
-- ✅ Automated tests: 149 backend + frontend (Vitest) — see `TESTS.md`
+- ✅ Automated tests at that time: 149 backend + frontend (Vitest) (historical snapshot; current totals: 231/231 backend and 38/38 frontend) — see `TESTS.md`
 - ✅ `PUBLIC_BASE_URL` setting (default `http://localhost:5173`) for canonical OG/image URLs
 
 ### Deployment requirement
@@ -272,4 +286,4 @@ Demo video: Not yet recorded.
 
 ## License
 
-MIT
+No license has been specified, and this repository does not include a `LICENSE` file.

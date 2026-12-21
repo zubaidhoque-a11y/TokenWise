@@ -1,7 +1,7 @@
 # TokenWise — System Architecture
 
-**Version:** 0.6.1 (Phase 5 Complete + Rate Limiting)
-**Last Updated:** 2026-12-19
+**Status:** Phase 6 complete — public report sharing, Open Graph metadata, PNG previews, and per-IP rate limiting
+**Last Updated:** 2026-12-21
 
 ## Overview
 
@@ -67,15 +67,20 @@ TokenWise is a full-stack web application for LLM cost optimization. This docume
 
 ### Key Components
 
-#### Pages
+#### Pages and Routes
 - `/` — Landing page (marketing)
-- `/analyze` — Workload input and results
+- `/analyze` — Workload input and manual/AI intake
 - `/results` — Results dashboard (Overview, Workload Summary, Comparison, Alternatives, Breakdown, Explanations, Email Report)
+- `/shared/:token` — Public report page loaded from `GET /api/v1/reports/public/{token}`
+- `/how-it-works`, `/features`, `/pricing`, `/faq` — Redirect to `/`
+- Unknown routes (`*`) — Redirect to `/`; there are no dedicated `/privacy` or `/terms` pages
+
+There is no authentication, login, signup, or user-account system. Public reports are accessed by token, not by a user account.
 
 #### State Management
 - **Local state:** React `useState`/`useReducer` for UI state
 - **Form state:** React Hook Form with Zod resolvers
-- **Persistence:** `localStorage` for workload form data (versioned schema)
+- **Persistence:** `localStorage` for the workload form/draft (versioned schema); `sessionStorage` for analyze/results payloads until the tab closes
 - **Server state:** TanStack Query for API caching (configured but not fully utilized yet)
 
 #### Component Structure
@@ -111,8 +116,10 @@ src/components/
 6. Frontend navigates to `/results` with response + workloads via route state + sessionStorage fallback
 7. Results dashboard renders sections: Overview (savings metrics + cost comparison chart), Workload Summary, Workload Comparison (expandable rows), Alternative Model Recommendations (up to 3 per workload), Optimization Breakdown (strategy contributions + bar chart), Explanations (plain-English), Email Report (lead capture + report persistence)
 8. User can save report → `POST /api/v1/reports` → returns report ID
-9. User can enter email → `POST /api/v1/leads` → associates email with report → sends email via Resend
-10. User can navigate back to `/analyze` to modify workloads
+9. User can enter email → `POST /api/v1/leads` → associates email with report → sends email via Brevo
+10. User can enable public sharing → backend stores a token and returns `/api/v1/reports/public/{token}` JSON; `GET /share/{token}` serves crawler-readable HTML with OG/Twitter tags, and `GET /share/{token}/image` serves a 1200×630 PNG
+11. Frontend `PublicReportPage` at `/shared/:token` fetches the public JSON and renders loading/not-found/error states with progressive document/title/meta enhancement
+12. User can navigate back to `/analyze` to modify workloads
 
 ## Backend Architecture
 
@@ -131,8 +138,9 @@ backend/app/
 │   ├── models.py        # GET /models
 │   ├── optimize.py      # POST /optimize
 │   ├── intake.py        # POST /intake/parse
-│   ├── reports.py       # POST /reports, GET /reports/{report_id}
+│   ├── reports.py       # POST /reports, GET /reports/{report_id}, public share endpoints
 │   ├── leads.py         # POST /leads
+│   ├── share.py         # GET /share/{token} HTML and GET /share/{token}/image PNG
 │   └── __init__.py      # Router composition
 ├── core/                # Configuration & database
 │   ├── config.py        # Pydantic Settings
@@ -159,16 +167,12 @@ backend/app/
 │     │   └── __init__.py        # Public API exports
 │   ├── reports.py       # Report repository (CRUD)
 │   ├── leads.py         # Lead repository (CRUD)
-│   └── email.py         # Resend email service
+│   └── email.py         # Brevo email service (httpx)
 ├── models/              # SQLAlchemy ORM models
 │   ├── __init__.py      # Model exports
 │   ├── optimization_report.py   # OptimizationReport model
 │   └── lead.py          # Lead model
-└── main.py              # FastAPI app factory
-```
-
-├── models/              # SQLAlchemy ORM models (pending)
-└── main.py              # FastAPI app factory
+└── main.py              # FastAPI app factory (includes share router)
 ```
 
 ### AI Services Module Structure (Phase 3)
@@ -216,7 +220,7 @@ backend/app/services/ai/           # AI integration layer
    a. Build system + user prompts with description
    b. Call Groq API via `GroqClient.complete()`
    c. Parse JSON response via `parser.parse_workload_extraction()`
-   d. Validate against model catalog (provider + model must exist)
+   d. Validate against the model catalog: the model must exist, have input/output pricing, and not be retired, shut down, or enterprise-only. A non-selectable model is flagged in `needs_confirmation` and marked in `inferred_fields` so the user can choose an active alternative; a nonexistent model raises a validation error
    e. Validate numeric ranges and enums
    f. Mark inferred/confirmation/missing fields
 3. Return `IntakeParseResponse` with workloads, missing_info, assumptions
@@ -310,7 +314,7 @@ backend/app/services/ai/           # AI integration layer
 - **Response format**: JSON object (enforced via API parameter)
 - **No retries** on AI failure — fail fast, show error, allow manual fallback
 - **API key**: Server-side only (`GROQ_API_KEY` in backend `.env`)
-- **Spending cap**: Documented $5/day via `MAX_DAILY_LLM_COST_USD` (monitored, not hard-enforced)
+- **Spending cap:** `MAX_DAILY_LLM_COST_USD` is defined in configuration but is not read, enforced, or monitored; there is no $5/day spending cap
 
 ### Error Handling & Fallback
 
@@ -411,39 +415,42 @@ Models must also support the declared `task_type`.
 }
 ```
 
+The shipped catalog contains 14 priced models across six providers (OpenAI, Anthropic, Google, Mistral, DeepSeek, and Groq). All 14 have input/output pricing and are selectable; cache/batch fields may be null where the provider does not advertise them. See `PRICING_SOURCES.md` and `MODEL_TIERS.md`.
+
 ## Security Considerations
 
 1. **No secrets in frontend** — All API keys server-side only
 2. **Input validation** — Pydantic on backend, Zod on frontend
 3. **Rate limiting** — Per-IP sliding window middleware (`RateLimitMiddleware`) enforced via `RATE_LIMIT_REQUESTS` and `RATE_LIMIT_WINDOW_SECONDS` settings. Returns HTTP 429 with `Retry-After` header when exceeded.
-4. **LLM spending cap** — $5/day hard limit (configurable)
+4. **LLM spending cap** — `MAX_DAILY_LLM_COST_USD` is defined but not read, enforced, or monitored. There is no $5/day hard or monitored cap.
 5. **CORS** — Configured for development, restrict in production
 6. **Environment variables** — All secrets via `.env` (not committed)
+7. **Authentication and tenancy** — None. There are no accounts, per-user data, or row-level security; public reports are protected by unguessable tokens and `is_public`
 
 ## Deployment Architecture
 
-### Frontend (Vercel)
-- Static build output from `npm run build`
-- Environment variables for API URL
-- Automatic deployments on push to main
+**Status:** Not deployed. There is no CI workflow, deployment configuration, or verified production environment/URL. Local development runs the Vite dev server and Uvicorn against a local or Supabase-backed PostgreSQL instance.
 
-### Backend (Render)
-- Docker or native Python deployment
-- PostgreSQL (Supabase) for persistence
-- Environment variables for all configuration
-- Health check endpoint for load balancer
+### Local Development
+- Frontend: `npm run dev` (Vite)
+- Backend: `python -m uvicorn app.main:app --reload` from `backend`
+- Database: PostgreSQL via `DATABASE_URL`; Supabase is an optional hosted option, not a configured deployment
+- Migrations: Alembic
 
-### Database (Supabase)
-- PostgreSQL 15+
-- Tables: users, workloads, reports, leads (to be created via Alembic)
-- Row-level security for multi-tenancy
+### Production Requirements (not configured)
+- Serve the built frontend and API on a reachable origin; route `/share/*` to the backend for crawler HTML/PNG or use the same origin.
+- Set `PUBLIC_BASE_URL` to the public frontend/API origin.
+- Configure secrets and Groq/Brevo keys in the environment.
+- Add CI, hosting, database provisioning, and monitoring before claiming deployment.
+
+There is no verified production deployment, no `.github` CI workflow, and no deployment configuration in the repository.
 
 ## Future Considerations
 
-1. **Authentication** — Add user accounts for saved reports
-2. **Report Sharing** — Unique public URLs with OG image generation (Phase 6)
-3. **Monitoring** — Structured logging, metrics, error tracking
-4. **Caching** — Redis for model catalog and frequent queries
+1. **Authentication** — Add user accounts for saved reports (not implemented)
+2. **Completed — Report sharing** — Unique public URLs, OG metadata, and generated preview images (Phase 6)
+3. **Monitoring** — Structured logging, metrics, and error tracking (not implemented)
+4. **Caching** — Redis for model catalog and frequent queries (not implemented)
 
 ## Diagrams
 

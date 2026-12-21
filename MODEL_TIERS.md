@@ -2,7 +2,7 @@
 
 This document defines the quality tier assignments for all models in the TokenWise catalog.
 
-**Last Updated:** 2025-01-15
+**Last Updated:** 2026-12-21
 
 ## Tier Definitions
 
@@ -63,6 +63,8 @@ The cost engine uses the following rules to recommend cheaper alternatives:
 | `cheapest_that_works` | Frontier + Mid + Economical |
 
 Additionally, models must support the declared `task_type` to be considered compatible.
+
+**Catalog synchronization:** Recommendations and tier assignments must remain synchronized with the 14-model catalog in `backend/app/data/model_catalog.json`. The catalog is authoritative for model IDs, tiers, supported tasks, and selectability; any change to tiers or model list here must be reflected in the catalog and vice versa.
 
 ## Task Type Compatibility
 

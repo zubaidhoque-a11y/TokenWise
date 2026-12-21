@@ -1,5 +1,9 @@
 # Unit Economics
 
+**Last Updated:** 2026-12-21
+
+**Status:** All figures below are assumptions, estimates, or hypothetical scenarios. TokenWise is currently free with no monetization, no paying customers, no collected CAC/LTV/churn data, and no pilot results.
+
 ## 1. Business Model
 
 TokenWise could generate revenue in the future through tiered subscriptions. The current application is free and has no monetization.
@@ -19,7 +23,7 @@ The expected customer journey (all rates hypothetical):
 - Website visitor → Free workload analysis (40% of visitors submit a workload)
 - Free analysis → Completed optimization report (75% of analyses complete)
 - Interested user → Email lead (10% of report viewers submit their email)
-- Qualified lead → Meterline consultation (20% of leads request consultation)
+- Qualified lead → Meterline consultation (20% of leads request consultation) — **[NEEDS USER INPUT]:** "Meterline" is not defined in project material; replace with a generic consultation/sales step or confirm the segment.
 - Potential customer → Paid subscription or service (5% of qualified leads convert)
 
 ## 3. Customer Acquisition Cost (CAC)
@@ -47,7 +51,7 @@ Reaching 10 enterprise customers requires substantial direct sales and acquisiti
 
 ## 5. Conversion Funnel Calculation
 
-Using hypothetical rates: 200 website visitors → 80 workload analyses (40%) → 60 completed reports (75%) → 6 email leads (10%) → 1.2 Meterline consultations (20%) → 0.06 paid conversions (5%).
+Using hypothetical rates: 200 website visitors → 80 workload analyses (40%) → 60 completed reports (75%) → 6 email leads (10%) → 1.2 Meterline consultations (20%) — **[NEEDS USER INPUT]:** "Meterline" undefined; treat as generic consultation step — → 0.06 paid conversions (5%).
 
 Projected conversion rates alone would not guarantee $1M ARR. A 5% paid conversion rate from qualified leads requires very high top-of-funnel volume to reach meaningful paying customer counts. Fractional results (such as 1.2 consultations or 0.06 paid conversions) are statistical expectations over a larger population, not literal fractions of individual customers.
 
@@ -73,3 +77,17 @@ This requires 1,500 Pro subscribers, 150 Team subscribers, and 10 Enterprise cus
 - **Willingness to pay:** Developers may expect cost analysis tools to be free, limiting subscription conversion.
 - **Acquisition and retention:** Organic growth is slow and unpredictable; retaining paying users requires continuous value delivery.
 - **Reliability of estimated savings:** Estimated savings depend on accurate workload inputs and current pricing data. Actual savings may differ, affecting credibility.
+
+## 8. Missing Data (Not Available)
+
+The following are not available in the current project and are not claimed:
+
+- Actual revenue, MRR, or ARR (the application is free with no monetization)
+- CAC, CAC payback period, LTV, or LTV-to-CAC ratio
+- Churn or retention rates
+- Expansion revenue
+- Cost to serve / gross margin
+- Pilot data or customer willingness-to-pay
+- Cash flow projections based on actuals
+
+The funnel calculations and $1M ARR scenario above are purely hypothetical growth scenarios and should not be presented as forecasts or results.

@@ -1,5 +1,9 @@
 # Go-To-Market Strategy
 
+**Last Updated:** 2026-12-21
+
+**Note:** All figures below are planned targets and assumptions, not measured results. TokenWise has no deployed production environment, no analytics, and no customer data at this time.
+
 ## 1. Target Customer
 
 TokenWise serves three primary customer segments:
@@ -58,9 +62,13 @@ Potential users may search for:
 
 Technical articles addressing these terms, useful demonstrations of the cost analyzer, and landing-page SEO can attract users actively searching for LLM cost solutions.
 
-## 6. Meterline-Specific Acquisition Channel
+## 6. Target Segment Acquisition Channel — [NEEDS USER INPUT]
 
-Direct outreach to startup founders and engineering teams experiencing growing LLM API expenses is the most relevant channel for attracting potential Meterline customers. These teams are actively managing AI infrastructure costs and can benefit from workload-aware optimization recommendations. TokenWise reports showing current versus optimized costs provide a concrete starting point for conversations about cost management. There is no existing Meterline integration or partnership.
+Direct outreach to startup founders and engineering teams experiencing growing LLM API expenses is a relevant channel for attracting potential customers. The document references a segment named **Meterline**, but Meterline is not defined anywhere in the project material (code, docs, or conversations). Do not treat Meterline as a real partner, customer, or product.
+
+[NEEDS USER INPUT]: Define the Meterline target segment or replace it with a clearly labeled generic target segment (e.g., "AI infrastructure cost-conscious startups"). Confirm whether there is any integration or partnership.
+
+TokenWise reports showing current versus optimized costs provide a concrete starting point for conversations about cost management. There is no existing Meterline integration or partnership.
 
 ## 7. Week-One Success Metrics
 
@@ -72,6 +80,6 @@ Measurable targets for the first week:
 | Workload analyses submitted | 20 | User engagement with the cost analyzer |
 | Completed optimization reports | 15 | Successful end-to-end optimization flows |
 | Feedback conversations | 5 | Qualitative input from early users |
-| Qualified Meterline leads | 2 | Startups with meaningful LLM API spending identified |
+| Qualified target-segment leads | 2 | Startups with meaningful LLM API spending identified |
 
 These are planned targets, not measured results.

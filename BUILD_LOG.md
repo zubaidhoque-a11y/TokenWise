@@ -1,5 +1,9 @@
 # TokenWise Build Log
 
+**Last updated:** 2026-12-21
+
+> Earlier entries are preserved as historical records. Test counts from those days are historical; current verified totals are 231/231 backend tests and 38/38 frontend Vitest tests.
+
 ## Day 1 — 2026-12-18
 
 **Hours worked:** 2.5
@@ -10,7 +14,7 @@
 - Implemented AI-powered natural-language workload intake using Groq.
 - Added structured AI extraction, Pydantic validation and editable workload review.
 - Implemented manual entry fallback and AI error handling.
-- Verified all 89 backend tests passed.
+- Verified all 89 backend tests passed (historical; current suite: 231/231).
 - Completed frontend TypeScript checks, linting and production build.
 - Updated README.md, ARCHITECTURE.md, TESTS.md and PROMPTS.md.
 - Started the backend and frontend locally.
@@ -84,7 +88,7 @@
 - Added frontend automated tests using Vitest and React Testing Library.
 - Improved dashboard charts and removed unnecessary login prompts.
 - Updated architecture, testing and build documentation.
-- Verified 149 backend tests and 20 frontend tests passed.
+- Verified 149 backend tests and 20 frontend tests passed (historical; current: 231/231 backend and 38/38 frontend).
 - Verified frontend production build and linting with zero errors and one pre-existing warning.
 - Hardened Phase 6 verification: fixed a weak privacy assertion in `test_share_og.py`, added a happy-path `/api/v1/reports/public/{token}` 200 test, and added frontend tests for URL token extraction and no-internal-leak. Pillow floor bumped to `>=11.3.0` (verified `font_size=` support). Rate limiting confirmed wired in `main.py`.
 
@@ -109,21 +113,31 @@
 
 ## Day 4 — 2026-12-20
 
-**Hours worked:** 
+**Hours worked:** 5.5
 
 **Shipped today:**
 - Completed public shareable reports with unique URLs.
 - Implemented dynamic Open Graph previews.
 - Improved public report privacy and testing.
 - Migrated transactional emails from Resend to Brevo HTTP API.
-- Fixed lead-to-email integration and Brevo IP authorisation.
-- Successfully tested real email delivery.
+- Fixed lead-to-email integration and Brevo IP authorization; successful Brevo delivery confirmed after IP authorisation.
+- Cost-engine stabilization: fixed optimization levers (model substitution, prompt caching, batch processing, model routing, committed capacity) and numerical-accuracy/no-double-counting assertions; verified `effective_monthly_cost` and effective cost for gpt-4o-mini
+- Added parser model-pricing/selectability validation: `is_model_selectable`, `validate_single_workload`, `get_selectable_models_for_provider`, and `TestParserModelPricingValidation` class so retired/shut_down/enterprise_only and null-priced models are flagged for confirmation rather than silently applied
+- Updated backend test expectations in `test_ai_intake.py`, `test_api.py`, and `test_cost_engine.py` to match the verified 14-model catalog; full backend suite passes 231/231 on Python 3.9.6/pytest 8.4.2 and Python 3.12.4/pytest 9.2.0
+- Frontend fixes: model `<Select>` trigger overflow and compact tier/pricing summary in `WorkloadForm.tsx` and `ExtractedWorkloadReview.tsx`; `formatModelPrice`, `?? []` guards, null-priced baseline guard in `calculateBaselineCost`; `CostComparisonChart.tsx` rewritten to a single `<Bar>`/`<Cell>` per entry with `barSize={32}`, `barCategoryGap={24}`, custom `Legend content`; `ErrorBoundary.tsx` added; `blankScreen.test.tsx` covers null-price baseline dash
+- Verified frontend: 38/38 Vitest tests pass, TypeScript strict check passes, lint passes (one pre-existing `badge.tsx` warning), production build succeeds
+- Added `blankScreen.test.tsx` 16 tests covering baseline dashboard behavior with null prices
+- Documentation audit: identified all stale claims across README, ARCHITECTURE, BUILD_LOG, TESTS, PRICING_SOURCES, MODEL_TIERS, PROMPTS, GTM, UNIT_ECONOMICS, LANDING_COPY, METRICS; `RETRO.md` confirmed missing
 
 **Learned:**
 - Public report sharing, OG metadata, API integration, and external service debugging.
+- Stale catalog/test expectations caused 31 failures; they were expectation mismatches, not engine regressions
+- The 14-model catalog is authoritative; a newer 17-model catalog is not recoverable from git
+- No `.github` CI workflow, deployment config, `LICENSE`, or production deployment exists
+- `MAX_DAILY_LLM_COST_USD` is defined but never read/enforced/monitored
 
 **Stuck on:**
 - Brevo initially rejected requests because the server IP was not authorised. Resolved by adding the IP to Brevo's authorised IP list.
 
 **Tomorrow:**
-- Final testing, documentation review, bug fixes, and deployment preparation.
+- Documentation remediation complete (RETRO.md created; all root docs updated). Final verification only.

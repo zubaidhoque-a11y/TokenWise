@@ -1,5 +1,9 @@
 # Landing Copy
 
+**Last Updated:** 2026-12-21
+
+**Note:** All copy below reflects the implemented application state. Unsupported branding, links, and route claims are marked with **[NEEDS USER INPUT]**.
+
 ## 1. Navbar
 
 **Brand name:** TokenWise
@@ -17,7 +21,7 @@
 
 ## 2. Hero Section
 
-**Badge text:** TOKENWISE × CREDEX - Intelligent AI Cost Optimization.
+**Badge text:** TOKENWISE × CREDEX - Intelligent AI Cost Optimization. **[NEEDS USER INPUT]:** "CREDEX" is undefined and unverified in project material; confirm the partner/brand or replace with a generic descriptor.
 
 **Main headline:** Know your AI costs. Optimize every token.
 
@@ -75,7 +79,9 @@
 
 **Section heading:** Example savings
 
-**Section description:** Estimates based on verified provider pricing. Actual results vary by usage pattern.
+**Section description:** Hypothetical estimates based on verified provider pricing. These are illustrative calculations, not actual customer results, and assume specific monthly volumes that must be confirmed per user.
+
+**Assumptions:** Each example assumes a fixed monthly volume for a single model/pattern; actual savings vary by usage pattern, task type, quality requirement, and current provider pricing. Volumes are not stated and should be treated as placeholders.
 
 **Example 1:**
 - Model: GPT-4o
@@ -104,19 +110,19 @@
 **Questions and answers:**
 
 1. **Is TokenWise free?**
-   - The cost analyzer is free to use during the public beta. Saving and sharing reports requires an account.
+   - The cost analyzer is free to use. There is no account, login, or signup required to analyze workloads or save/share reports; saving reports stores data in PostgreSQL but is not tied to a user account.
 
 2. **Which providers are supported?**
-   - OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, and hosted open-weight models such as Llama via Groq or Together.
+   - OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, and hosted open-weight models such as Llama via Groq.
 
 3. **Is my data stored?**
-   - Workload inputs and reports are stored in PostgreSQL. Public reports exclude your email and company details.
+   - Unsaved workload inputs live in browser storage (`localStorage`/`sessionStorage`) until cleared. Reports and leads are stored in PostgreSQL only when you explicitly save a report or submit a lead. Public reports exclude internal IDs and workload inputs.
 
 4. **How are costs calculated?**
    - All calculations run on the backend using verified provider pricing. AI is only used to extract structured workload data from natural language.
 
 5. **Is there a spending cap on AI extraction?**
-   - Yes. A hard daily LLM API spending cap of $5 protects against abuse.
+   - No. A `$5/day` figure (`MAX_DAILY_LLM_COST_USD`) is defined in configuration but is never read, enforced, or monitored. There is no enforced or monitored spending cap.
 
 ---
 
@@ -128,12 +134,14 @@
 
 **Footer links:**
 
-- **Product:** How it works, Features, Pricing
-- **Company:** FAQ, Privacy, Terms
+- **Product:** How it works, Features
+- **Company:** FAQ
+
+**[NEEDS USER INPUT]:** The footer previously linked to `/pricing`, `/privacy`, and `/terms`, but no dedicated routes exist for those pages (`/pricing` and `/faq` redirect to `/`; `/privacy` and `/terms` fall through to home). Confirm whether to add these pages or remove the links.
 
 **Copyright text:** TokenWise. All rights reserved.
 
 **Other footer content:**
-- Social links: GitHub, X (Twitter), Email (hello@tokenwise.example)
+- Social links: GitHub, X (Twitter), Email (hello@tokenwise.example) — **[NEEDS USER INPUT]:** These are placeholder links; confirm actual social/contact destinations before publishing.
 
 ---
