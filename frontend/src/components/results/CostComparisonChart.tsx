@@ -5,6 +5,7 @@ import type { RenderableText } from "recharts";
 import {
   BarChart,
   Bar,
+  Cell,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -67,7 +68,7 @@ export function CostComparisonChart({ results }: CostComparisonChartProps) {
               data={chartData}
               layout="vertical"
               margin={{ left: 6, right: 130, top: 16, bottom: 16 }}
-              barCategoryGap={40}
+              barCategoryGap={24}
             >
               <CartesianGrid strokeDasharray="3 3" horizontal={false} className="stroke-border" />
               <YAxis
@@ -105,7 +106,23 @@ export function CostComparisonChart({ results }: CostComparisonChartProps) {
                 }}
                 cursor={{ fill: "transparent" }}
               />
-              <Legend verticalAlign="top" align="right" height={36} />
+              <Legend
+                verticalAlign="top"
+                align="right"
+                height={36}
+                content={() => (
+                  <div className="flex items-center justify-end gap-4 text-xs">
+                    <span className="flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: CURRENT_COLOR }} />
+                      Current
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: OPTIMIZED_COLOR }} />
+                      Optimized
+                    </span>
+                  </div>
+                )}
+              />
               <LabelList
                 dataKey="value"
                 position="right"
@@ -117,9 +134,11 @@ export function CostComparisonChart({ results }: CostComparisonChartProps) {
                 fontSize={12}
                 fontWeight={600}
               />
-              {chartData.map((entry) => (
-                <Bar key={entry.name} dataKey="value" fill={entry.fill} radius={[0, 6, 6, 0]} />
-              ))}
+              <Bar dataKey="value" name="Monthly cost" radius={[0, 6, 6, 0]} barSize={32}>
+                {chartData.map((entry) => (
+                  <Cell key={entry.name} fill={entry.fill} />
+                ))}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>

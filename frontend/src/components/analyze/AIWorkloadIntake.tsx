@@ -39,16 +39,16 @@ const EXAMPLE_DESCRIPTIONS = [
     description: "I use GPT-4o for customer support. We receive around 50,000 requests every month. Each request uses approximately 1,000 input tokens and 500 output tokens. We have some repeated system prompts, and around 30% of requests can wait until the next day.",
   },
   {
-    label: "Code Generation (Claude Sonnet)",
-    description: "We use Claude Sonnet for code generation, approximately 20,000 requests monthly, with 2,000 input tokens and 1,000 output tokens per request. Quality is important, so we need a strong model.",
+    label: "Code Generation (Mistral Large)",
+    description: "We use Mistral Large for code generation, approximately 20,000 requests monthly, with 2,000 input tokens and 1,000 output tokens per request. Quality is important, so we need a strong model.",
   },
   {
-    label: "Document Summarization (Gemini Flash)",
-    description: "We use Gemini Flash for document summarization. Around 100,000 requests monthly, 1,500 input tokens and 300 output tokens.",
+    label: "Document Summarization (Mistral Small)",
+    description: "We use Mistral Small for document summarization. Around 100,000 requests monthly, 1,500 input tokens and 300 output tokens.",
   },
   {
     label: "Multiple Workloads",
-    description: "We use GPT-4o for chat with 10,000 requests/month (1000 input, 500 output tokens). We also use Claude 3.5 Sonnet for code generation with 5,000 requests/month (2000 input, 1000 output tokens). The code generation needs high quality.",
+    description: "We use GPT-4o for chat with 10,000 requests/month (1000 input, 500 output tokens). We also use Mistral Small for code generation with 5,000 requests/month (2000 input, 1000 output tokens). The code generation needs high quality.",
   },
 ];
 

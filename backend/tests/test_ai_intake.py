@@ -978,3 +978,205 @@ class TestIntakeAPI:
                 })
             
             assert response.status_code == 503
+
+
+def _synthetic_catalog_model(
+    provider_id,
+    model_id,
+    availability,
+    input_price=None,
+    output_price=None,
+):
+    """Build a catalog entry for models that do not exist in the verified catalog."""
+    return {
+        "provider_id": provider_id,
+        "provider_name": provider_id.title(),
+        "model_id": model_id,
+        "display_name": model_id,
+        "tier": "mid",
+        "supported_tasks": ["chat"],
+        "input_price_per_million": input_price,
+        "output_price_per_million": output_price,
+        "cache_read_price_per_million": None,
+        "cache_write_price_per_million": None,
+        "batch_supported": True,
+        "batch_discount": 0.5,
+        "source_url": "https://example.com/pricing",
+        "verified_at": "2025-01-15",
+        "availability": availability,
+        "availability_note": f"Synthetic {availability} model for tests",
+    }
+
+
+class TestParserModelPricingValidation:
+    """Test that parser validates model pricing and availability."""
+
+    def test_is_model_selectable_retired_model(self, monkeypatch):
+        """Retired models should not be selectable."""
+        from app.services.cost_engine import pricing
+        from app.services.ai.parser import is_model_selectable
+        from app.schemas import ProviderId
+
+        catalog = [dict(m) for m in pricing.load_catalog()]
+        catalog.append(_synthetic_catalog_model("anthropic", "retired-model-x", "retired"))
+        monkeypatch.setattr(pricing, "_catalog_cache", catalog)
+
+        selectable, reason = is_model_selectable(
+            ProviderId.ANTHROPIC, "retired-model-x"
+        )
+        assert selectable is False
+        assert "retired" in reason.lower()
+
+    def test_is_model_selectable_shut_down_model(self, monkeypatch):
+        """Shut-down models should not be selectable."""
+        from app.services.cost_engine import pricing
+        from app.services.ai.parser import is_model_selectable
+        from app.schemas import ProviderId
+
+        catalog = [dict(m) for m in pricing.load_catalog()]
+        catalog.append(_synthetic_catalog_model("openai", "shut-down-model-x", "shut_down"))
+        monkeypatch.setattr(pricing, "_catalog_cache", catalog)
+
+        selectable, reason = is_model_selectable(
+            ProviderId.OPENAI, "shut-down-model-x"
+        )
+        assert selectable is False
+        assert "shut_down" in reason.lower()
+
+    def test_is_model_selectable_enterprise_only_model(self, monkeypatch):
+        """Enterprise-only models should not be selectable."""
+        from app.services.cost_engine import pricing
+        from app.services.ai.parser import is_model_selectable
+        from app.schemas import ProviderId
+
+        catalog = [dict(m) for m in pricing.load_catalog()]
+        catalog.append(
+            _synthetic_catalog_model("groq", "enterprise-model-x", "enterprise_only")
+        )
+        monkeypatch.setattr(pricing, "_catalog_cache", catalog)
+
+        selectable, reason = is_model_selectable(
+            ProviderId.GROQ, "enterprise-model-x"
+        )
+        assert selectable is False
+        assert "enterprise_only" in reason.lower()
+
+    def test_is_model_selectable_active_model(self):
+        """Active models with valid pricing should be selectable."""
+        from app.services.ai.parser import is_model_selectable
+        from app.schemas import ProviderId
+
+        # gpt-4o-mini is priced and selectable
+        selectable, reason = is_model_selectable(
+            ProviderId.OPENAI, "gpt-4o-mini"
+        )
+        assert selectable is True
+        assert reason is None
+
+        # mistral-small-latest is priced and selectable
+        selectable, reason = is_model_selectable(
+            ProviderId.MISTRAL, "mistral-small-latest"
+        )
+        assert selectable is True
+        assert reason is None
+
+    def test_validate_single_workload_retired_model_adds_confirmation(self, monkeypatch):
+        """Retired model in extraction should be added to needs_confirmation, not raise error."""
+        from app.services.cost_engine import pricing
+        from app.services.ai.parser import parse_workload_extraction
+
+        catalog = [dict(m) for m in pricing.load_catalog()]
+        catalog.append(_synthetic_catalog_model("anthropic", "retired-model-x", "retired"))
+        monkeypatch.setattr(pricing, "_catalog_cache", catalog)
+
+        raw = {
+            "workloads": [
+                {
+                    "provider": "anthropic",
+                    "model": "retired-model-x",
+                    "monthly_requests": 10000,
+                    "avg_input_tokens": 1000,
+                    "avg_output_tokens": 500,
+                    "task_type": "chat",
+                    "quality_requirement": "must_stay_frontier",
+                    "repeated_prefix_percentage": 50,
+                    "batch_eligible_percentage": 30,
+                    "inferred_fields": [],
+                    "needs_confirmation": [],
+                }
+            ],
+            "missing_information": [],
+            "assumptions": [],
+            "requires_user_review": True,
+        }
+        result = parse_workload_extraction(raw)
+        # Model should be kept but marked for confirmation
+        assert len(result["workloads"]) == 1
+        assert result["workloads"][0]["model"] == "retired-model-x"
+        assert len(result["workloads"][0]["needs_confirmation"]) > 0
+        assert "retired" in result["workloads"][0]["needs_confirmation"][0].lower()
+        assert len(result["missing_information"]) > 0
+
+    def test_validate_single_workload_active_model_no_confirmation(self):
+        """Active model in extraction should not be marked for confirmation."""
+        raw = {
+            "workloads": [
+                {
+                    "provider": "openai",
+                    "model": "gpt-4o-mini",
+                    "monthly_requests": 10000,
+                    "avg_input_tokens": 1000,
+                    "avg_output_tokens": 500,
+                    "task_type": "chat",
+                    "quality_requirement": "good_enough",
+                    "repeated_prefix_percentage": 50,
+                    "batch_eligible_percentage": 30,
+                    "inferred_fields": [],
+                    "needs_confirmation": [],
+                }
+            ],
+            "missing_information": [],
+            "assumptions": [],
+            "requires_user_review": False,
+        }
+        result = parse_workload_extraction(raw)
+        assert len(result["workloads"]) == 1
+        assert result["workloads"][0]["needs_confirmation"] == []
+
+    def test_get_selectable_models_for_provider_openai(self, monkeypatch):
+        """OpenAI should have selectable priced models, excluding unavailable ones."""
+        from app.services.cost_engine import pricing
+        from app.services.ai.parser import get_selectable_models_for_provider
+        from app.schemas import ProviderId
+
+        catalog = [dict(m) for m in pricing.load_catalog()]
+        catalog.append(_synthetic_catalog_model("openai", "shut-down-model-x", "shut_down"))
+        monkeypatch.setattr(pricing, "_catalog_cache", catalog)
+
+        models = get_selectable_models_for_provider(ProviderId.OPENAI)
+        assert "gpt-4o" in models
+        assert "gpt-4o-mini" in models
+        # gpt-3.5-turbo is priced in the verified catalog, so it is selectable
+        assert "gpt-3.5-turbo" in models
+        # Synthetic shut-down model must be excluded
+        assert "shut-down-model-x" not in models
+
+    def test_get_selectable_models_for_provider_anthropic(self):
+        """Anthropic should have its priced catalog models selectable."""
+        from app.services.ai.parser import get_selectable_models_for_provider
+        from app.schemas import ProviderId
+
+        models = get_selectable_models_for_provider(ProviderId.ANTHROPIC)
+        assert len(models) == 3
+        assert "claude-3-5-sonnet-20241022" in models
+        assert "claude-3-5-haiku-20241022" in models
+        assert "claude-3-opus-20240229" in models
+
+    def test_get_selectable_models_for_provider_mistral(self):
+        """Mistral should have selectable models (priced but unverified)."""
+        from app.services.ai.parser import get_selectable_models_for_provider
+        from app.schemas import ProviderId
+
+        models = get_selectable_models_for_provider(ProviderId.MISTRAL)
+        assert "mistral-large-latest" in models
+        assert "mistral-small-latest" in models

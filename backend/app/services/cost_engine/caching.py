@@ -13,14 +13,22 @@ def calculate_caching_savings(
     workload: WorkloadItem,
     current_model: ModelInfo,
     recommended_model: ModelInfo,
+    eligible_input_tokens: Optional[int] = None,
 ) -> dict:
     """
     Calculate prompt caching savings.
     Only applies to repeated-prefix tokens.
     Assumes 80% cache hit rate for eligible tokens.
+
+    If `eligible_input_tokens` is provided, it overrides the token count
+    derived from the workload. This allows the optimizer to partition
+    traffic between caching and other levers without double-counting.
     """
     monthly_input_tokens = workload.monthly_requests * workload.average_input_tokens
-    eligible_tokens = int(monthly_input_tokens * (workload.repeated_prefix_share / 100))
+    if eligible_input_tokens is not None:
+        eligible_tokens = eligible_input_tokens
+    else:
+        eligible_tokens = int(monthly_input_tokens * (workload.repeated_prefix_share / 100))
 
     # Check if recommended model supports caching
     if (
@@ -45,8 +53,13 @@ def calculate_caching_savings(
 
     # Cache write: first time we see the prefix (1 - hit_rate) of eligible tokens
     # Cache read: hit_rate of eligible tokens
-    cache_writes = int(eligible_tokens * (1 - CACHE_HIT_RATE_ASSUMPTION))
-    cache_reads = int(eligible_tokens * CACHE_HIT_RATE_ASSUMPTION)
+    cache_writes = int(
+        Decimal(str(eligible_tokens))
+        * (Decimal("1") - Decimal(str(CACHE_HIT_RATE_ASSUMPTION)))
+    )
+    cache_reads = int(
+        Decimal(str(eligible_tokens)) * Decimal(str(CACHE_HIT_RATE_ASSUMPTION))
+    )
 
     # Baseline cost for eligible tokens (using regular input pricing)
     baseline_cost = (

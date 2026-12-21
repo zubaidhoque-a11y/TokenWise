@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useLocation, Link } from "react-router-dom";
-import { Loader2, ArrowLeft } from "lucide-react";
+import { Loader2, ArrowLeft, AlertCircle } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { OptimizeResponse, WorkloadItem } from "@/types/workload";
@@ -20,6 +20,19 @@ import { ResultsEmptyState } from "@/components/results/ResultsEmptyState";
 interface ResultsRouteState {
   results: OptimizeResponse;
   workloads: WorkloadItem[];
+}
+
+function isValidResultsData(results: OptimizeResponse | null | undefined): results is OptimizeResponse {
+  if (!results) return false;
+  // Monetary values may be strings (Pydantic serializes Decimal as string) or numbers
+  const isMonetaryValue = (v: number | string | null | undefined): v is number | string =>
+    v !== null && v !== undefined && !isNaN(Number(v));
+  if (!isMonetaryValue(results.current_monthly_total)) return false;
+  if (!isMonetaryValue(results.recommended_monthly_total)) return false;
+  if (!isMonetaryValue(results.monthly_savings)) return false;
+  if (!isMonetaryValue(results.annual_savings)) return false;
+  if (!Array.isArray(results.workload_results)) return false;
+  return true;
 }
 
 export function ResultsPage() {
@@ -81,6 +94,30 @@ export function ResultsPage() {
 
   if (!results || workloads.length === 0) {
     return <ResultsEmptyState />;
+  }
+
+  if (!isValidResultsData(results)) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <Card className="max-w-md w-full">
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-5 w-5 text-destructive" />
+              <CardTitle>Invalid Results Data</CardTitle>
+            </div>
+            <CardDescription>
+              The optimization results could not be displayed because the data is
+              incomplete. Please return to the analysis page and try again.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Button onClick={() => (window.location.href = "/analyze")}>
+              Go to Analysis
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return (

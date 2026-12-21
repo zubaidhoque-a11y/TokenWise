@@ -2,6 +2,7 @@
 from app.services.cost_engine.pricing import (
     load_catalog,
     get_all_models,
+    get_selectable_models,
     get_model_by_id,
     get_models_by_provider,
     get_quality_compatible_models,
@@ -16,11 +17,16 @@ from app.services.cost_engine.caching import calculate_caching_savings
 from app.services.cost_engine.batch import calculate_batch_savings
 from app.services.cost_engine.routing import calculate_routing_savings
 from app.services.cost_engine.capacity import calculate_capacity_savings
-from app.services.cost_engine.optimizer import optimize_workload, optimize_workloads
+from app.services.cost_engine.optimizer import (
+    effective_monthly_cost,
+    optimize_workload,
+    optimize_workloads,
+)
 
 __all__ = [
     "load_catalog",
     "get_all_models",
+    "get_selectable_models",
     "get_model_by_id",
     "get_models_by_provider",
     "get_quality_compatible_models",
@@ -32,6 +38,7 @@ __all__ = [
     "calculate_batch_savings",
     "calculate_routing_savings",
     "calculate_capacity_savings",
+    "effective_monthly_cost",
     "optimize_workload",
     "optimize_workloads",
 ]

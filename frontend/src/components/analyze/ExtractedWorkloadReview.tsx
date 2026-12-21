@@ -80,6 +80,10 @@ const tierColors: Record<string, string> = {
   economical: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
 };
 
+function formatModelPrice(value: number | null | undefined): string {
+  return value === null || value === undefined || !Number.isFinite(value) ? "—" : `$${value}/M`;
+}
+
 const intakeWorkloadSchema = z.object({
   provider: providerIdSchema,
   model: z.string().min(1, "Model is required"),
@@ -255,7 +259,7 @@ export function ExtractedWorkloadReview({
         {fields.map((field, index) => {
           const completeness = workloadCompleteness[index];
           const currentProvider = form.getValues(`workloads.${index}.provider`);
-          const availableModels = currentProvider ? providerModels[currentProvider] : [];
+          const availableModels = currentProvider ? providerModels[currentProvider] ?? [] : [];
           const inferredFields = form.getValues(`workloads.${index}.inferred_fields`) || [];
           const needsConfirmation = form.getValues(`workloads.${index}.needs_confirmation`) || [];
 
@@ -350,33 +354,52 @@ export function ExtractedWorkloadReview({
                     <Controller
                       control={form.control}
                       name={`workloads.${index}.model`}
-                      render={({ field }) => (
-                        <Select
-                          onValueChange={field.onChange}
-                          value={field.value}
-                          disabled={!currentProvider || availableModels.length === 0}
-                        >
-                          <SelectTrigger id={`model-${index}`}>
-                            <SelectValue placeholder="Select model" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {availableModels.map((m) => (
-                              <SelectItem key={m.model_id} value={m.model_id}>
-                                <div className="flex flex-col space-y-1">
-                                  <span className="font-medium">{m.display_name}</span>
-                                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                    <span className={cn("px-2 py-0.5 rounded text-xs", tierColors[m.tier])}>
-                                      {tierLabels[m.tier]}
-                                    </span>
-                                    <span>Input: ${m.input_price_per_million}/M</span>
-                                    <span>Output: ${m.output_price_per_million}/M</span>
-                                  </div>
-                                </div>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      )}
+                      render={({ field }) => {
+                        const selectedModel = availableModels.find((m) => m.model_id === field.value);
+                        return (
+                          <>
+                            <Select
+                              onValueChange={field.onChange}
+                              value={field.value}
+                              disabled={!currentProvider || availableModels.length === 0}
+                            >
+                              <SelectTrigger id={`model-${index}`}>
+                                <SelectValue placeholder="Select model" className="min-w-0" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {availableModels.map((m) => (
+                                  <SelectItem key={m.model_id} value={m.model_id}>
+                                    <span className="font-medium">{m.display_name}</span>
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            {selectedModel && (
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                                <span className={cn("shrink-0 rounded px-1.5 py-0.5", tierColors[selectedModel.tier])}>
+                                  {tierLabels[selectedModel.tier]}
+                                </span>
+                                <span className="truncate">
+                                  Input: {formatModelPrice(selectedModel.input_price_per_million)}
+                                </span>
+                                <span className="truncate">
+                                  Output: {formatModelPrice(selectedModel.output_price_per_million)}
+                                </span>
+                                {selectedModel.cache_read_price_per_million && (
+                                  <span className="truncate">
+                                    Cache read: {formatModelPrice(selectedModel.cache_read_price_per_million)}
+                                  </span>
+                                )}
+                                {selectedModel.batch_supported && (
+                                  <span className="truncate">
+                                    Batch: {selectedModel.batch_discount ? `${selectedModel.batch_discount * 100}%` : "N/A"} off
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </>
+                        );
+                      }}
                     />
                     {form.formState.errors.workloads?.[index]?.model && (
                       <p className="text-sm text-destructive">
@@ -776,10 +799,19 @@ function calculateBaselineCost(field: ReviewWorkloadForm, models: ModelInfo[]): 
   const model = models.find((m) => m.provider_id === provider && m.model_id === modelId);
   if (!model) return "—";
 
+  const inputPrice: number | null | undefined = model.input_price_per_million;
+  const outputPrice: number | null | undefined = model.output_price_per_million;
+  if (inputPrice === null || inputPrice === undefined || outputPrice === null || outputPrice === undefined) {
+    return "—";
+  }
+  if (!Number.isFinite(inputPrice) || !Number.isFinite(outputPrice)) return "—";
+
   const monthlyInput = requests * inputTokens;
   const monthlyOutput = requests * outputTokens;
-  const cost = (monthlyInput / 1_000_000) * model.input_price_per_million +
-               (monthlyOutput / 1_000_000) * model.output_price_per_million;
+  const cost = (monthlyInput / 1_000_000) * inputPrice +
+               (monthlyOutput / 1_000_000) * outputPrice;
+
+  if (!Number.isFinite(cost)) return "—";
 
   return new Intl.NumberFormat("en-US", {
     style: "currency",

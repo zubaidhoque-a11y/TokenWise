@@ -44,10 +44,57 @@ def validate_model_exists(provider: ProviderId, model_id: str) -> bool:
     return model is not None
 
 
+def is_model_selectable(
+    provider: ProviderId, model_id: str
+) -> tuple[bool, Optional[str]]:
+    """Check if a model is selectable for optimization.
+
+    A model is selectable if it exists in the catalog, has valid input/output
+    pricing, and is not retired, shut down, or enterprise-only.
+
+    Returns (is_selectable, reason) where reason explains why it's not selectable.
+    """
+    model = get_model_by_id(provider.value, model_id)
+    if model is None:
+        return False, f"Model '{model_id}' not found for provider '{provider.value}'"
+
+    if model.input_price_per_million is None or model.output_price_per_million is None:
+        return False, (
+            f"Model '{model_id}' has no available pricing "
+            f"(availability: {model.availability or 'unknown'}). "
+            f"Please select a different model."
+        )
+
+    availability = model.availability
+    if availability in ("retired", "shut_down", "enterprise_only"):
+        return False, (
+            f"Model '{model_id}' is {availability} and cannot be used for optimization. "
+            f"Please select a different model."
+        )
+
+    return True, None
+
+
 def get_valid_models_for_provider(provider: ProviderId) -> list[str]:
     """Get list of valid model IDs for a provider."""
     catalog = load_catalog()
     return [m["model_id"] for m in catalog if m["provider_id"] == provider.value]
+
+
+def get_selectable_models_for_provider(provider: ProviderId) -> list[str]:
+    """Get list of selectable (priced, available) model IDs for a provider."""
+    catalog = load_catalog()
+    selectable = []
+    for m in catalog:
+        if m["provider_id"] != provider.value:
+            continue
+        if m.get("input_price_per_million") is None or m.get("output_price_per_million") is None:
+            continue
+        availability = m.get("availability")
+        if availability in ("retired", "shut_down", "enterprise_only"):
+            continue
+        selectable.append(m["model_id"])
+    return selectable
 
 
 def parse_workload_extraction(raw: dict) -> dict:
@@ -117,6 +164,20 @@ def validate_single_workload(wl: dict, index: int) -> dict:
             f"Workload {index+1}: Model '{model_id}' not found for provider '{provider.value}'. "
             f"Valid models: {', '.join(valid_models)}"
         )
+
+    # Check if model is selectable (has valid pricing and is not retired/unavailable)
+    selectable, reason = is_model_selectable(provider, model_id)
+    if not selectable:
+        # Add model to needs_confirmation so the user can select an active alternative
+        needs_confirmation = wl.get("needs_confirmation", [])
+        if not isinstance(needs_confirmation, list):
+            needs_confirmation = []
+        if reason not in needs_confirmation:
+            needs_confirmation.append(reason)
+        wl["needs_confirmation"] = needs_confirmation
+        wl.setdefault("inferred_fields", [])
+        if "model" not in wl["inferred_fields"]:
+            wl["inferred_fields"].append("model")
 
     # Validate task_type
     validate_task_type(wl["task_type"])

@@ -12,8 +12,8 @@ async def optimize(request: OptimizeRequest):
         results = optimize_workloads(request.workloads)
 
         # Calculate totals
-        current_monthly_total = sum(r.current_cost.total_monthly_cost for r in results)
-        recommended_monthly_total = sum(r.recommended_cost.total_monthly_cost for r in results)
+        current_monthly_total = Decimal(sum(r.current_cost.total_monthly_cost for r in results))
+        recommended_monthly_total = Decimal(sum(r.recommended_cost.total_monthly_cost for r in results))
         monthly_savings = current_monthly_total - recommended_monthly_total
         annual_savings = monthly_savings * Decimal("12")
 

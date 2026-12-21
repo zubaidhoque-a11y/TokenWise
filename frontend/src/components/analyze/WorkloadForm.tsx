@@ -80,6 +80,10 @@ const tierColors: Record<string, string> = {
   economical: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
 };
 
+function formatModelPrice(value: number | null | undefined): string {
+  return value === null || value === undefined || !Number.isFinite(value) ? "—" : `$${value}/M`;
+}
+
 const workloadArraySchema = z.array(workloadItemSchema).min(1);
 
 export function WorkloadForm({ models, onSubmit, isSubmitting }: WorkloadFormProps) {
@@ -212,39 +216,50 @@ export function WorkloadForm({ models, onSubmit, isSubmitting }: WorkloadFormPro
                   name={`workloads.${index}.model_id`}
                   render={({ field }) => {
                     const currentProvider = form.getValues(`workloads.${index}.provider_id`);
-                    const availableModels = currentProvider ? providerModels[currentProvider] : [];
+                    const availableModels = currentProvider ? providerModels[currentProvider] ?? [] : [];
+                    const selectedModel = availableModels.find((m) => m.model_id === field.value);
                     return (
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                        disabled={!currentProvider || availableModels.length === 0}
-                      >
-                        <SelectTrigger id={`model-${index}`}>
-                          <SelectValue placeholder="Select model" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {availableModels.map((m) => (
-                            <SelectItem key={m.model_id} value={m.model_id}>
-                              <div className="flex flex-col space-y-1">
+                      <>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value}
+                          disabled={!currentProvider || availableModels.length === 0}
+                        >
+                          <SelectTrigger id={`model-${index}`}>
+                            <SelectValue placeholder="Select model" className="min-w-0" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {availableModels.map((m) => (
+                              <SelectItem key={m.model_id} value={m.model_id}>
                                 <span className="font-medium">{m.display_name}</span>
-                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                  <span className={cn("px-2 py-0.5 rounded text-xs", tierColors[m.tier])}>
-                                    {tierLabels[m.tier]}
-                                  </span>
-                                  <span>Input: ${m.input_price_per_million}/M</span>
-                                  <span>Output: ${m.output_price_per_million}/M</span>
-                                  {m.cache_read_price_per_million && (
-                                    <span>Cache read: ${m.cache_read_price_per_million}/M</span>
-                                  )}
-                                  {m.batch_supported && (
-                                    <span>Batch: {m.batch_discount ? `${m.batch_discount * 100}%` : "N/A"} off</span>
-                                  )}
-                                </div>
-                              </div>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {selectedModel && (
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                            <span className={cn("shrink-0 rounded px-1.5 py-0.5", tierColors[selectedModel.tier])}>
+                              {tierLabels[selectedModel.tier]}
+                            </span>
+                            <span className="truncate">
+                              Input: {formatModelPrice(selectedModel.input_price_per_million)}
+                            </span>
+                            <span className="truncate">
+                              Output: {formatModelPrice(selectedModel.output_price_per_million)}
+                            </span>
+                            {selectedModel.cache_read_price_per_million && (
+                              <span className="truncate">
+                                Cache read: {formatModelPrice(selectedModel.cache_read_price_per_million)}
+                              </span>
+                            )}
+                            {selectedModel.batch_supported && (
+                              <span className="truncate">
+                                Batch: {selectedModel.batch_discount ? `${selectedModel.batch_discount * 100}%` : "N/A"} off
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </>
                     );
                   }}
                 />

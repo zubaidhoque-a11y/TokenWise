@@ -22,6 +22,35 @@ def get_all_models() -> List[ModelInfo]:
     return [ModelInfo(**model) for model in catalog]
 
 
+# Availability statuses that make a model unavailable for new workload selection.
+# Deprecated models with valid pricing are still selectable; retired/shut_down/
+# enterprise_only models are not.
+_UNAVAILABLE_STATUSES = {"retired", "shut_down", "enterprise_only"}
+
+
+def _is_selectable(model: Dict[str, Any]) -> bool:
+    """A model is selectable if it has valid pricing and is not unavailable."""
+    if model.get("input_price_per_million") is None:
+        return False
+    if model.get("output_price_per_million") is None:
+        return False
+    availability = model.get("availability")
+    if availability in _UNAVAILABLE_STATUSES:
+        return False
+    return True
+
+
+def get_selectable_models() -> List[ModelInfo]:
+    """Return only models eligible for new workload selection.
+
+    Excludes models with null/unset pricing and models whose availability
+    status is retired, shut_down, or enterprise_only. Deprecated models
+    with valid pricing remain selectable.
+    """
+    catalog = load_catalog()
+    return [ModelInfo(**model) for model in catalog if _is_selectable(model)]
+
+
 def get_model_by_id(provider_id: str, model_id: str) -> Optional[ModelInfo]:
     catalog = load_catalog()
     for model in catalog:
@@ -74,7 +103,9 @@ def get_quality_compatible_models(
         compatible.append(ModelInfo(**model))
 
     # Sort by total cost (input + output) ascending
-    compatible.sort(key=lambda m: m.input_price_per_million + m.output_price_per_million)
+    compatible.sort(
+        key=lambda m: (m.input_price_per_million or 0.0) + (m.output_price_per_million or 0.0)
+    )
     return compatible
 
 

@@ -105,14 +105,16 @@ class ModelInfo(BaseModel):
     display_name: str
     tier: str
     supported_tasks: List[str]
-    input_price_per_million: float
-    output_price_per_million: float
+    input_price_per_million: Optional[float] = None
+    output_price_per_million: Optional[float] = None
     cache_read_price_per_million: Optional[float] = None
     cache_write_price_per_million: Optional[float] = None
     batch_supported: bool
     batch_discount: Optional[float] = None
     source_url: str
     verified_at: str
+    availability: Optional[str] = None
+    availability_note: Optional[str] = None
 
 
 class ModelsResponse(BaseModel):

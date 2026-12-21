@@ -1,5 +1,6 @@
 # Batch Processing Optimization Service
 from decimal import Decimal, ROUND_HALF_UP
+from typing import Optional
 from app.services.cost_engine.pricing import ModelInfo
 from app.schemas import WorkloadItem
 
@@ -7,11 +8,16 @@ from app.schemas import WorkloadItem
 def calculate_batch_savings(
     workload: WorkloadItem,
     model: ModelInfo,
+    eligible_requests: Optional[int] = None,
 ) -> dict:
     """
     Calculate batch processing savings.
     Only applies to requests eligible for delayed processing.
     Uses provider's batch discount if available.
+
+    If `eligible_requests` is provided, it overrides the request count
+    derived from the workload. This allows the optimizer to partition
+    traffic between batching and other levers without double-counting.
     """
     if not model.batch_supported or model.batch_discount is None:
         return {
@@ -28,7 +34,10 @@ def calculate_batch_savings(
         }
 
     monthly_requests = workload.monthly_requests
-    batch_eligible_requests = int(monthly_requests * (workload.batch_eligible_share / 100))
+    if eligible_requests is not None:
+        batch_eligible_requests = eligible_requests
+    else:
+        batch_eligible_requests = int(monthly_requests * (workload.batch_eligible_share / 100))
     sync_requests = monthly_requests - batch_eligible_requests
 
     # Total monthly tokens
