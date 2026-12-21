@@ -211,6 +211,23 @@ class LeadResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+# Price Drop Alert Schemas
+class PriceDropAlertCreate(BaseModel):
+    email: str = Field(pattern=EMAIL_PATTERN)
+    report_id: Optional[uuid.UUID] = None
+    monthly_savings: float = Field(ge=0)
+
+
+class PriceDropAlertResponse(BaseModel):
+    id: uuid.UUID
+    email: str
+    report_id: Optional[uuid.UUID] = None
+    monthly_savings: float
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 # Public Report Sharing Schemas
 class PublicShareCreate(BaseModel):
     report_id: uuid.UUID

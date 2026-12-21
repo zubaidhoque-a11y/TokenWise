@@ -11,6 +11,7 @@ from app.services.ai.exceptions import (
     AIInvalidResponseError,
     AIValidationError,
     AIConfigurationError,
+    LLMBudgetExceededError,
 )
 
 __all__ = [
@@ -30,4 +31,5 @@ __all__ = [
     "AIInvalidResponseError",
     "AIValidationError",
     "AIConfigurationError",
+    "LLMBudgetExceededError",
 ]

@@ -37,3 +37,8 @@ class AIValidationError(AIServiceError):
 class AIConfigurationError(AIServiceError):
     """Raised when AI service is not properly configured."""
     pass
+
+
+class LLMBudgetExceededError(AIServiceError):
+    """Raised when a request would exceed the daily LLM spending budget."""
+    pass

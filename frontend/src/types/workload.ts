@@ -184,6 +184,20 @@ export interface LeadCreate {
   report_id: string;
 }
 
+export interface PriceDropAlert {
+  id: string;
+  email: string;
+  report_id: string;
+  monthly_savings: number;
+  created_at: string;
+}
+
+export interface PriceDropAlertCreate {
+  email: string;
+  report_id: string;
+  monthly_savings: number;
+}
+
 // Public report sharing types
 export interface PublicReportResponse {
   title: string;

@@ -15,6 +15,8 @@ import { OptimizationBreakdown } from "@/components/results/OptimizationBreakdow
 import { CostComparisonChart } from "@/components/results/CostComparisonChart";
 import { OptimizationExplanations } from "@/components/results/OptimizationExplanations";
 import { LeadCapture } from "@/components/results/LeadCapture";
+import { MeterlineConsultationOffer } from "@/components/results/MeterlineConsultationOffer";
+import { PriceDropAlertSignup } from "@/components/results/PriceDropAlertSignup";
 import { ResultsEmptyState } from "@/components/results/ResultsEmptyState";
 
 interface ResultsRouteState {
@@ -141,6 +143,16 @@ export function ResultsPage() {
 
           {results && workloads.length > 0 && (
             <>
+              {/* Conditional offers based on savings amount */}
+              <div className="space-y-4">
+                {Number(results.monthly_savings) > 1000 && (
+                  <MeterlineConsultationOffer results={results} />
+                )}
+                {Number(results.monthly_savings) < 50 && (
+                  <PriceDropAlertSignup results={results} />
+                )}
+              </div>
+
               {/* Section A: Overview */}
               {activeSection === "overview" && (
                 <Card>

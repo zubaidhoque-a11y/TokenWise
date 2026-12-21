@@ -41,7 +41,7 @@ export function Hero() {
             <span className="relative flex h-1.5 w-1.5 rounded-full bg-primary">
               <span className="absolute inset-0 animate-ping rounded-full mix-blend-multiply opacity-75 bg-primary" />
             </span>
-            TOKENWISE × CREDEX - Intelligent AI Cost Optimization.
+            TokenWise - Intelligent AI Cost Optimization.
           </div>
           <h1 className="text-5xl font-bold tracking-tight text-foreground sm:text-6xl">
             Know your{' '}

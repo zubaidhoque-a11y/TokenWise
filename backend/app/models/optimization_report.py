@@ -9,6 +9,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+from app.models.price_drop_alert import PriceDropAlert
 
 
 class OptimizationReport(Base):
@@ -41,6 +42,9 @@ class OptimizationReport(Base):
 
     leads: Mapped[list["Lead"]] = relationship(
         "Lead", back_populates="report", cascade="all, delete-orphan"
+    )
+    price_drop_alerts: Mapped[list["PriceDropAlert"]] = relationship(
+        "PriceDropAlert", back_populates="report", cascade="all, delete-orphan"
     )
 
     __table_args__ = (

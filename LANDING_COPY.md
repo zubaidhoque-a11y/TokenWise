@@ -21,7 +21,7 @@
 
 ## 2. Hero Section
 
-**Badge text:** TOKENWISE × CREDEX - Intelligent AI Cost Optimization. **[NEEDS USER INPUT]:** "CREDEX" is undefined and unverified in project material; confirm the partner/brand or replace with a generic descriptor.
+**Badge text:** TokenWise - Intelligent AI Cost Optimization.
 
 **Main headline:** Know your AI costs. Optimize every token.
 

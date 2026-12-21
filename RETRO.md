@@ -1,15 +1,18 @@
 # TokenWise — Retrospective
 
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-22
 
-This retrospective covers the verified project experience through commit `ace092e` (2026-12-21, "fix: stabilize cost engine and workload analysis"). It distinguishes confirmed facts from items requiring user input. Nothing here is invented.
+This retrospective covers the verified project experience through commit `22320a9` (2026-12-22, "docs: update Day 6 build log"). It distinguishes confirmed facts from items requiring user input. Nothing here is invented.
 
 ## What Worked
 
 - **Deterministic backend cost engine separate from AI extraction.** AI (Groq) only extracts structured workload data; all pricing, savings, and recommendations come from the Python backend using verified provider pricing and `Decimal` arithmetic. This prevented LLM math from corrupting financial figures.
 - **Sequential optimization levers.** Applying model substitution, prompt caching, batch processing, model routing, and committed capacity in sequence (each on the running cost) prevented double-counting savings. `test_prevents_double_counting` and related numerical-accuracy tests pass.
 - **Quality-compatible model alternatives.** Filtering cheaper model recommendations to the workload's declared quality tier and supported task types avoided recommending models that cannot meet the user's quality bar.
-- **Test-driven stabilization.** Updating stale catalog/test expectations to match the verified 14-model catalog resolved 31 failures; they were expectation mismatches, not engine regressions. Full backend suite: 231/231 (Python 3.9.6/pytest 8.4.2 and Python 3.12.4/pytest 9.2.0). Frontend: 38/38 Vitest; TypeScript, lint (one pre-existing warning), and production build pass.
+- **Test-driven stabilization.** Updating stale catalog/test expectations to match the verified 14-model catalog resolved 31 failures; they were expectation mismatches, not engine regressions. Full backend suite: 241/241 (Python 3.9.6/pytest 8.4.2 and Python 3.12.4/pytest 9.2.0). Frontend: 38/38 Vitest; TypeScript strict check passes, lint passes (one pre-existing `badge.tsx` warning), production build succeeds.
+- **Lever fix: common denominator + reconciliation.** All lever `percentage_savings` values now use `current_total_cost` as the common denominator (not the running cost after prior levers). Reconciliation after each adjustment recalculates percentages so lever savings sum exactly to `monthly_savings`. Regression tests added: `TestCapacityUpperBound`, `TestLeverReconciliation`, `TestLeverPercentages`, `TestAlternativeModelPricing`.
+- **Email report consistency.** Email HTML now includes recommended model section, savings breakdown table by strategy, assumptions & disclosures block, and tier labels. Leads service passes `recommended_model` and dict-form strategies with `monthly_savings`.
+- **Frontend numeric handling.** `ResultsOverview`, `LeadCapture`, `WorkloadComparison` use `Number()` conversion and `> 0` guards to avoid NaN/Infinity/div-by-zero. Alternative model cost labels clarify baseline vs. optimized pricing.
 - **Public sharing + OG previews (Phase 6).** Unique share tokens, `GET /api/v1/reports/public/{token}` returning public fields only, crawler-readable HTML at `GET /share/{token}`, 1200×630 PNG previews, per-IP rate limiting, and frontend `PublicReportPage` all implemented and tested.
 
 ## Mistakes and Debugging
@@ -56,6 +59,7 @@ This retrospective covers the verified project experience through commit `ace092
 
 ## Metrics (Verified)
 
-- Backend tests: 231/231 passing
+- Backend tests: 241/241 passing
 - Frontend tests: 38/38 passing across 4 files
-- Latest commit: `ace092e` (2026-12-21), 23 files changed
+- Latest commit: `22320a9` (2026-12-22), 23 files changed since `ace092e`
+- Cost-engine verification: gpt-4o workload $75.00 → $1.89 optimized, $73.11 savings, $877.32 annual, 97.5% savings; lever breakdown reconciles to $0.00 difference vs. monthly_savings

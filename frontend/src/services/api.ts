@@ -11,6 +11,8 @@ import type {
   ReportCreate,
   Lead,
   LeadCreate,
+  PriceDropAlert,
+  PriceDropAlertCreate,
   PublicReportResponse,
 } from "@/types/workload";
 
@@ -21,7 +23,20 @@ async function handleResponse<T>(response: Response): Promise<T> {
     const error: ApiError = await response.json().catch(() => ({
       detail: "An unknown error occurred",
     }));
-    throw new Error(error.detail || `HTTP error ${response.status}`);
+    const detail = error.detail;
+    let message: string;
+    if (typeof detail === "string") {
+      message = detail;
+    } else if (Array.isArray(detail)) {
+      message = detail
+        .map((d) => (typeof d === "object" && d !== null && "msg" in d ? String(d.msg) : String(d)))
+        .join("; ");
+    } else if (typeof detail === "object" && detail !== null && "message" in detail) {
+      message = String((detail as { message: unknown }).message);
+    } else {
+      message = `HTTP error ${response.status}`;
+    }
+    throw new Error(message || `HTTP error ${response.status}`);
   }
   return response.json();
 }
@@ -109,6 +124,20 @@ export async function submitLead(request: LeadCreate): Promise<Lead> {
     body: JSON.stringify(request),
   });
   return handleResponse<Lead>(response);
+}
+
+// Price Drop Alert API functions
+export async function submitPriceDropAlert(
+  request: PriceDropAlertCreate
+): Promise<PriceDropAlert> {
+  const response = await fetch(`${API_BASE}/price-drop-alerts`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(request),
+  });
+  return handleResponse<PriceDropAlert>(response);
 }
 
 // Public report API functions

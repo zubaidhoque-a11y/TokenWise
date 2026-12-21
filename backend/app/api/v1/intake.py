@@ -9,6 +9,7 @@ from app.services.ai.exceptions import (
     AIRateLimitError,
     AIInvalidResponseError,
     AIValidationError,
+    LLMBudgetExceededError,
 )
 
 router = APIRouter()
@@ -87,6 +88,12 @@ async def parse_intake(request: IntakeParseRequest):
         raise HTTPException(
             status_code=500,
             detail="AI returned an invalid response. Please try again or use manual entry.",
+        )
+
+    except LLMBudgetExceededError as e:
+        raise HTTPException(
+            status_code=429,
+            detail=str(e),
         )
 
     except Exception as e:
