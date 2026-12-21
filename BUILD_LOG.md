@@ -141,3 +141,34 @@
 
 **Tomorrow:**
 - Documentation remediation complete (RETRO.md created; all root docs updated). Final verification only.
+
+## Day 6 — 2026-12-22
+
+**Hours worked:** 1.5
+
+**Shipped today:**
+
+- Reviewed the Optimization Explanations section and improved formatting, readable quality labels, savings presentation, model-tier consistency, and alternative model considerations.
+- Reviewed the generated Email Report for financial accuracy, optimization strategy details, alternative model recommendations, and assumptions.
+- Improved the email report template with a recommended model section and an optimization savings breakdown.
+- Added human-readable date formatting and standardized model tier labels.
+- Clarified the prompt caching disclosure to distinguish general modeling assumptions from optimizations actually applied.
+- Updated email data extraction to pass recommended model information and individual strategy savings.
+- Verified all 239 backend tests passed.
+- Verified `git diff --check` completed cleanly.
+
+**Learned:**
+
+- Improving consistency between frontend optimization results and backend-generated email reports.
+- Formatting dynamic email reports with reusable helper functions.
+- Making optimization assumptions and savings breakdowns more transparent.
+
+**Stuck on:**
+
+- Brevo initially rejected an email request with HTTP 401 because the current public IP address was not authorized. Email delivery still needs to be retried and confirmed.
+
+**Tomorrow:**
+
+- Complete final end-to-end testing.
+- Review remaining project documentation.
+- Prepare the application for deployment and submission.
