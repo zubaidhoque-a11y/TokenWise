@@ -16,18 +16,28 @@ logger = logging.getLogger(__name__)
 
 def _extract_email_content(
     optimization_results: Optional[dict],
-) -> tuple[list[str], list[dict]]:
-    """Derive email strategies and alternative models from a report's results."""
-    strategies: list[str] = []
+) -> tuple[list[dict], list[dict], Optional[str]]:
+    """Derive email strategies, alternative models, and recommended model from a report's results."""
+    strategies: list[dict] = []
+    seen_strategy_names = set()
     alternatives: list[dict] = []
     seen_alternatives = set()
+    recommended_model: Optional[str] = None
 
     workload_results = (optimization_results or {}).get("workload_results") or []
     for workload in workload_results:
+        if recommended_model is None:
+            recommended_model = workload.get("recommended_model")
         for lever in workload.get("lever_breakdown") or []:
             name = lever.get("name")
-            if name and name not in strategies:
-                strategies.append(name)
+            if name and name not in seen_strategy_names:
+                seen_strategy_names.add(name)
+                strategies.append(
+                    {
+                        "name": name,
+                        "monthly_savings": float(lever.get("monthly_savings") or 0),
+                    }
+                )
         for alt in workload.get("alternative_models") or []:
             key = (alt.get("provider_id"), alt.get("model_id"))
             if key in seen_alternatives:
@@ -41,7 +51,7 @@ def _extract_email_content(
                     "tier": alt.get("tier", ""),
                 }
             )
-    return strategies, alternatives
+    return strategies, alternatives, recommended_model
 
 
 def _build_report_url(report: OptimizationReport) -> Optional[str]:
@@ -71,7 +81,9 @@ async def create_lead_and_notify(
     lead.email_sent_at = None
 
     try:
-        strategies, alternatives = _extract_email_content(report.optimization_results)
+        strategies, alternatives, recommended_model = _extract_email_content(
+            report.optimization_results
+        )
         report_url = _build_report_url(report)
         sent = await email_service.send_report_email(
             to_email=lead.email,
@@ -85,6 +97,7 @@ async def create_lead_and_notify(
             strategies=strategies,
             alternatives=alternatives,
             created_at=report.created_at.isoformat() if report.created_at else "",
+            recommended_model=recommended_model,
             report_url=report_url,
         )
         if sent:

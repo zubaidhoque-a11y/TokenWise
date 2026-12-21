@@ -43,8 +43,8 @@ export function LeadCapture({ results, workloads }: LeadCaptureProps) {
   });
 
   const savingsPercentage =
-    results.current_monthly_total > 0
-      ? (results.monthly_savings / results.current_monthly_total) * 100
+    Number(results.current_monthly_total) > 0
+      ? (Number(results.monthly_savings) / Number(results.current_monthly_total)) * 100
       : 0;
 
   const handleSaveReport = async () => {

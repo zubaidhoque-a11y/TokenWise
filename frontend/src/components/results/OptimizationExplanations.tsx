@@ -19,14 +19,34 @@ const STRATEGY_EXPLANATIONS: Record<string, string> = {
   "Model Substitution":
     "Switching to a compatible model that can complete your task at a lower estimated cost, while meeting your quality requirement.",
   "Prompt Caching":
-    "Cached repeated prompt prefixes avoid paying the full input cost repeatedly when your selected model supports prompt caching.",
+    "Cached repeated prompt prefixes avoid paying the full input cost repeatedly when your selected model supports prompt caching. Assumes an 80% cache-read / 20% cache-write split — a modeling assumption, not a measured provider rate.",
   "Batch Processing":
-    "Eligible requests processed asynchronously through supported batch APIs receive lower pricing on both input and output tokens.",
+    "Eligible requests processed asynchronously through supported batch APIs receive lower pricing on both input and output tokens. Batch pricing is not available for all providers.",
   "Model Routing":
-    "A portion of your traffic is directed to a cheaper alternative model, while the rest stays on your primary recommended model.",
+    "A portion of your traffic is directed to a cheaper alternative model, while the rest stays on your primary recommended model. Traffic split is based on your quality requirement (30% for 'Good enough is fine', 50% for 'Cheapest that works') — a modeling assumption.",
   "Committed Capacity":
-    "Eligible usage benefits from a configured committed-capacity pricing assumption, applied as a flat discount on total monthly cost.",
+    "Eligible benefits from an assumed 20% committed-capacity discount applied as a flat reduction on the running cost after other strategies. This is a modeling assumption, not a verified provider discount. Actual committed-capacity discounts vary by provider and contract terms.",
 };
+
+const QUALITY_LABELS: Record<string, string> = {
+  must_stay_frontier: "Must stay frontier (highest quality)",
+  good_enough: "Good enough is fine",
+  cheapest_that_works: "Cheapest that works",
+};
+
+const TIER_LABELS: Record<string, string> = {
+  frontier: "Frontier",
+  mid: "Mid-tier",
+  economical: "Economical",
+};
+
+function qualityLabel(value: string): string {
+  return QUALITY_LABELS[value] || value.replace(/_/g, " ");
+}
+
+function tierLabel(value: string): string {
+  return TIER_LABELS[value] || value.charAt(0).toUpperCase() + value.slice(1);
+}
 
 interface OptimizationExplanationsProps {
   results: OptimizeResponse;
@@ -35,7 +55,7 @@ interface OptimizationExplanationsProps {
 
 export function OptimizationExplanations({
   results,
-  workloads: _workloads,
+  workloads,
 }: OptimizationExplanationsProps) {
   const currentCost = Number(results.current_monthly_total);
   const optimizedCost = Number(results.recommended_monthly_total);
@@ -114,7 +134,7 @@ export function OptimizationExplanations({
           <div className="space-y-4">
             <p className="text-sm">
               We analyzed <strong>{results.workload_results.length} workload</strong>{results.workload_results.length !== 1 ? "s" : ""}
-              across your submitted configuration, using verified pricing from
+              across your submitted configuration, using pricing from
               {results.pricing_sources.length} provider sources.
             </p>
 
@@ -151,26 +171,42 @@ export function OptimizationExplanations({
             <div className="space-y-2">
               <h5 className="font-semibold text-sm">What changes:</h5>
               <ul className="text-sm text-muted-foreground space-y-1 list-disc list-inside">
-                {results.workload_results.map((wr) => (
-                  <li key={wr.workload_index}>
-                    Workload {wr.workload_index + 1}:{" "}
-                    <span className="font-mono text-xs">{wr.current_model}</span>
-                    &rarr;
-                    <span className="font-mono text-xs">{wr.recommended_model}</span>{" "}
-                    {wr.current_model === wr.recommended_model
-                      ? " (no change)"
-                      : ""}
-                  </li>
-                ))}
+                {results.workload_results.map((wr) => {
+                  const currentCost = Number(wr.current_cost.total_monthly_cost);
+                  const recommendedCost = Number(wr.recommended_cost.total_monthly_cost);
+                  const costDiff = currentCost - recommendedCost;
+                  return (
+                    <li key={wr.workload_index} className="mb-2">
+                      Workload #{wr.workload_index + 1}:{" "}
+                      <span className="font-mono text-xs">{wr.current_model}</span>
+                      &rarr;
+                      <span className="font-mono text-xs">{wr.recommended_model}</span>
+                      {wr.current_model === wr.recommended_model
+                        ? " (no change)"
+                        : ""}
+                      <br />
+                      <span className="text-xs text-muted-foreground block mt-1">
+                        Quality: {qualityLabel(workloads?.[wr.workload_index]?.quality_requirement || "")} •
+                        Estimated cost: {formatCurrency(currentCost)} → {formatCurrency(recommendedCost)} ({formatCurrency(Math.abs(costDiff))})
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
 
             <div className="space-y-2">
-              <h5 className="font-semibold text-sm">Main reason:</h5>
+              <h5 className="font-semibold text-sm">Why these models:</h5>
               <p className="text-sm text-muted-foreground">
                 {results.workload_results
                   .map((wr) => wr.recommendation_reason)
                   .join(" ")}
+              </p>
+              <p className="text-xs text-muted-foreground mt-2">
+                Alternative model prices shown in the Alternatives section reflect
+                baseline pricing before routing, caching, batch, and committed
+                capacity strategies are applied. Final optimized costs may be
+                lower because those strategies reduce cost further.
               </p>
             </div>
           </div>
@@ -237,7 +273,7 @@ export function OptimizationExplanations({
               return (
                 <div key={wr.workload_index} className="border-t pt-4 first:border-t-0">
                   <h5 className="font-medium text-sm mb-2">
-                    Workload {wr.workload_index + 1}
+                    Workload #{wr.workload_index + 1}
                   </h5>
                   <p className="text-sm text-muted-foreground mb-3">
                     {wr.recommendation_reason}
@@ -247,7 +283,7 @@ export function OptimizationExplanations({
                       <TableHeader>
                         <TableRow>
                           <TableHead>Alternative</TableHead>
-                          <TableHead className="text-right">Est. Monthly</TableHead>
+                          <TableHead className="text-right">Est. Model Cost (Baseline)</TableHead>
                           <TableHead className="text-right">Savings vs Current</TableHead>
                           <TableHead className="text-center">Tier</TableHead>
                           <TableHead>Considerations</TableHead>
@@ -267,15 +303,15 @@ export function OptimizationExplanations({
                                 {formatCurrency(Number(alt.monthly_cost))}
                               </TableCell>
                               <TableCell className={`text-right font-mono text-xs font-semibold ${savings > 0 ? "text-green-600" : "text-muted-foreground"}`}>
-                                {savings > 0 ? `-${formatCurrency(savings)}` : formatCurrency(savings)}
+                                {formatCurrency(savings)}
                               </TableCell>
                               <TableCell className="text-center text-xs">
                                 <Badge variant="outline" className="text-xs">
-                                  {alt.tier}
+                                  {tierLabel(alt.tier)}
                                 </Badge>
                               </TableCell>
                               <TableCell className="text-xs text-muted-foreground max-w-[200px] truncate">
-                                {alt.tradeoffs?.[0] || "Similar capabilities"}
+                                {alt.tradeoffs?.[0] || `Estimated cost based on ${tierLabel(alt.tier)} model pricing; final cost may differ with additional optimizations`}
                               </TableCell>
                             </TableRow>
                           );
@@ -287,6 +323,8 @@ export function OptimizationExplanations({
                     Alternatives are filtered to meet your workload's quality requirement
                     and support the same task type. Trade-offs reflect differences in
                     provider, tier, and feature support compared to your recommended model.
+                    "Est. Model Cost (Baseline)" reflects pricing before routing, caching,
+                    batch, and committed capacity strategies are applied.
                   </p>
                 </div>
               );

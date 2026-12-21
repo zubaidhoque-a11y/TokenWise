@@ -114,8 +114,8 @@ export function WorkloadComparison({
                 {results.workload_results.map((wr, i) => {
                   const workload = workloads[i];
                   const savingsPercentage =
-                    wr.current_cost.total_monthly_cost > 0
-                      ? (wr.monthly_savings / wr.current_cost.total_monthly_cost) *
+                    Number(wr.current_cost.total_monthly_cost) > 0
+                      ? (Number(wr.monthly_savings) / Number(wr.current_cost.total_monthly_cost)) *
                         100
                       : 0;
                   const hasSavings = wr.monthly_savings > 0;

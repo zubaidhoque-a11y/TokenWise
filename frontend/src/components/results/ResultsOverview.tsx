@@ -10,23 +10,25 @@ interface ResultsOverviewProps {
 }
 
 export function ResultsOverview({ results }: ResultsOverviewProps) {
+  const currentCost = Number(results.current_monthly_total);
+  const optimizedCost = Number(results.recommended_monthly_total);
+  const monthlySavings = Number(results.monthly_savings);
+  const annualSavings = Number(results.annual_savings);
   const savingsPercentage =
-    results.current_monthly_total > 0
-      ? (results.monthly_savings / results.current_monthly_total) * 100
-      : 0;
+    currentCost > 0 ? (monthlySavings / currentCost) * 100 : 0;
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
       <ResultsStatCard
         title="Current Monthly Cost"
         value={formatCurrency(results.current_monthly_total)}
-        subtitle={`${formatCurrency(results.current_monthly_total * 12)}/year`}
+        subtitle={`${formatCurrency(currentCost * 12)}/year`}
         icon={DollarSign}
       />
       <ResultsStatCard
         title="Optimized Monthly Cost"
         value={formatCurrency(results.recommended_monthly_total)}
-        subtitle={`${formatCurrency(results.recommended_monthly_total * 12)}/year`}
+        subtitle={`${formatCurrency(optimizedCost * 12)}/year`}
         icon={TrendingDown}
         variant="success"
       />
@@ -34,7 +36,7 @@ export function ResultsOverview({ results }: ResultsOverviewProps) {
         title="Monthly Savings"
         value={formatCurrency(results.monthly_savings)}
         subtitle={
-          results.current_monthly_total > 0
+          currentCost > 0
             ? `${savingsPercentage.toFixed(1)}% reduction`
             : "—"
         }
@@ -43,7 +45,7 @@ export function ResultsOverview({ results }: ResultsOverviewProps) {
       />
       <ResultsStatCard
         title="Annual Savings"
-        value={formatCurrency(results.annual_savings)}
+        value={formatCurrency(annualSavings)}
         subtitle="Projected yearly savings"
         icon={Clock}
         variant="success"

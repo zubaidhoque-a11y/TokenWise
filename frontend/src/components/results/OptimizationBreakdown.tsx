@@ -331,10 +331,41 @@ export function OptimizationBreakdown({ results }: OptimizationBreakdownProps) {
         </CardContent>
         <CardFooter className="border-t border-border">
           <p className="text-xs text-muted-foreground">
-            Strategies are applied sequentially to prevent double-counting. Each lever's savings are
-            calculated on the running cost after the previous lever.
+            Strategies are applied to mutually exclusive traffic portions to
+            prevent double-counting. Savings percentages use your original
+            current monthly cost as the common denominator. Committed Capacity
+            reflects a modeling assumption (20% discount), not a verified
+            provider discount.
           </p>
         </CardFooter>
+      </Card>
+
+      {/* Assumptions & Disclosures */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Assumptions &amp; Disclosures</CardTitle>
+          <CardDescription>
+            Modeling assumptions used in optimization calculations.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2">
+            {appliedStrategies.flatMap((s) => s.assumptions).length > 0 ? (
+              <ul className="text-sm text-muted-foreground space-y-1 list-disc list-inside">
+                {appliedStrategies
+                  .flatMap((s) => s.assumptions)
+                  .filter((a, i, arr) => arr.indexOf(a) === i)
+                  .map((a) => (
+                    <li key={a}>{a}</li>
+                  ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                No assumptions recorded for applied strategies.
+              </p>
+            )}
+          </div>
+        </CardContent>
       </Card>
     </>
   );

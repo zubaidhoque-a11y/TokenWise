@@ -74,9 +74,9 @@ export function AlternativeModelRecommendations({
                   <TableHeader>
                     <TableRow>
                       <TableHead>Current Model</TableHead>
-                      <TableHead className="text-right">Est. Monthly Cost</TableHead>
+                      <TableHead className="text-right">Current Cost</TableHead>
                       <TableHead>Recommended Alternative</TableHead>
-                      <TableHead className="text-right">Est. Monthly Cost</TableHead>
+                      <TableHead className="text-right">Est. Model Cost (Before Additional Optimizations)</TableHead>
                       <TableHead className="text-right">Monthly Savings</TableHead>
                       <TableHead className="text-center">Tier</TableHead>
                     </TableRow>
@@ -143,6 +143,14 @@ export function AlternativeModelRecommendations({
                       </li>
                     ))}
                   </ul>
+                  <p className="text-xs text-muted-foreground mt-3 italic">
+                    The "Est. Model Cost" above reflects baseline pricing for the
+                    alternative model before additional optimization strategies
+                    (routing, caching, batch, committed capacity) are applied.
+                    The final optimized workload cost shown on the dashboard may
+                    differ because those strategies are applied on top of model
+                    substitution.
+                  </p>
                 </div>
               </div>
             );

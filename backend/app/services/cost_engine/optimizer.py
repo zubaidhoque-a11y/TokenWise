@@ -377,12 +377,19 @@ def optimize_workload(workload: WorkloadItem) -> WorkloadOptimizationResult:
     running_cost = current_total_cost
     lever_breakdown = []
 
-    # 1. Model substitution: non-routed, non-batch traffic → recommended model
+    # 1. Model substitution: all non-routed traffic (batch-eligible + non-batch)
+    #    → recommended model. Batch-eligible traffic is also moved to the
+    #    recommended model; the batch lever then applies an additional
+    #    discount on top if the recommended model supports batch pricing.
+    all_non_routed_requests = (
+        partition["batch_eligible_requests"]
+        + partition["non_routed_non_batch"]
+    )
     sub_savings_raw = _compute_substitution_savings(
         workload,
         current_model,
         recommended_model,
-        partition["non_routed_non_batch"],
+        all_non_routed_requests,
     )
     sub_savings = sub_savings_raw.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     if sub_savings > 0:
@@ -411,7 +418,7 @@ def optimize_workload(workload: WorkloadItem) -> WorkloadOptimizationResult:
             name="Model Routing",
             description=f"Route {routing_result['traffic_split_percentage']:.0f}% of non-batch traffic to {routing_result['routing_model']}",
             monthly_savings=routing_result["estimated_savings"],
-            percentage_savings=float((routing_result["estimated_savings"] / running_cost * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)) if running_cost > 0 else 0.0,
+            percentage_savings=float((routing_result["estimated_savings"] / current_total_cost * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)) if current_total_cost > 0 else 0.0,
             assumptions=routing_result["assumptions"],
         ))
         running_cost -= routing_result["estimated_savings"]
@@ -428,7 +435,7 @@ def optimize_workload(workload: WorkloadItem) -> WorkloadOptimizationResult:
             name="Prompt Caching",
             description="Cache repeated prompt prefixes",
             monthly_savings=caching_result["estimated_savings"],
-            percentage_savings=float((caching_result["estimated_savings"] / running_cost * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)) if running_cost > 0 else 0.0,
+            percentage_savings=float((caching_result["estimated_savings"] / current_total_cost * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)) if current_total_cost > 0 else 0.0,
             assumptions=caching_result["assumptions"],
         ))
         running_cost -= caching_result["estimated_savings"]
@@ -444,7 +451,7 @@ def optimize_workload(workload: WorkloadItem) -> WorkloadOptimizationResult:
             name="Batch Processing",
             description="Process eligible requests asynchronously with batch discount",
             monthly_savings=batch_result["estimated_savings"],
-            percentage_savings=float((batch_result["estimated_savings"] / running_cost * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)) if running_cost > 0 else 0.0,
+            percentage_savings=float((batch_result["estimated_savings"] / current_total_cost * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)) if current_total_cost > 0 else 0.0,
             assumptions=batch_result["assumptions"],
         ))
         running_cost -= batch_result["estimated_savings"]
@@ -460,7 +467,7 @@ def optimize_workload(workload: WorkloadItem) -> WorkloadOptimizationResult:
             name="Committed Capacity",
             description=f"Assumed {capacity_result['discount_percentage']:.0f}% discount for committed usage",
             monthly_savings=capacity_result["estimated_savings"],
-            percentage_savings=capacity_result["discount_percentage"],
+            percentage_savings=float((capacity_result["estimated_savings"] / current_total_cost * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)) if current_total_cost > 0 else 0.0,
             assumptions=capacity_result["assumptions"],
         ))
         running_cost -= capacity_result["estimated_savings"]
@@ -501,6 +508,11 @@ def optimize_workload(workload: WorkloadItem) -> WorkloadOptimizationResult:
         for lever in reversed(lever_breakdown):
             if lever.monthly_savings > 0:
                 lever.monthly_savings += difference
+                lever.percentage_savings = float(
+                    (lever.monthly_savings / current_total_cost * 100).quantize(
+                        Decimal("0.01"), rounding=ROUND_HALF_UP
+                    )
+                ) if current_total_cost > 0 else 0.0
                 break
 
     recommended_cost = CostBreakdown(
@@ -523,6 +535,11 @@ def optimize_workload(workload: WorkloadItem) -> WorkloadOptimizationResult:
         for lever in reversed(lever_breakdown):
             if lever.monthly_savings > 0:
                 lever.monthly_savings += difference
+                lever.percentage_savings = float(
+                    (lever.monthly_savings / current_total_cost * 100).quantize(
+                        Decimal("0.01"), rounding=ROUND_HALF_UP
+                    )
+                ) if current_total_cost > 0 else 0.0
                 break
 
     # Generate recommendation reason

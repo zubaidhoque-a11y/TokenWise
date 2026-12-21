@@ -332,7 +332,10 @@ def _email_send_kwargs(**overrides):
         "monthly_savings": 20.0,
         "annual_savings": 240.0,
         "savings_percentage": 20.0,
-        "strategies": ["Model Substitution"],
+        "strategies": [
+            {"name": "Model Substitution", "monthly_savings": 15.0},
+            {"name": "Prompt Caching", "monthly_savings": 5.0},
+        ],
         "alternatives": [],
         "created_at": "2026-12-19T00:00:00Z",
     }
@@ -449,6 +452,70 @@ async def test_email_service_send_timeout():
                 alternatives=[],
                 created_at="2026-12-19T00:00:00Z",
             )
+
+
+# ── Email HTML savings display ──────────────────────────────────────────
+
+
+def test_email_html_positive_savings_no_negative_sign():
+    """Positive savings should display without a leading negative sign."""
+    from app.services.email import EmailService
+
+    service = EmailService()
+    html = service._build_email_html(
+        report_title="Test Report",
+        report_id="rep-123",
+        current_monthly_cost=75.0,
+        optimized_monthly_cost=1.89,
+        monthly_savings=73.11,
+        annual_savings=877.32,
+        savings_percentage=97.5,
+        strategies=[
+            {"name": "Model Substitution", "monthly_savings": 57.47},
+            {"name": "Model Routing", "monthly_savings": 15.16},
+            {"name": "Committed Capacity", "monthly_savings": 0.48},
+        ],
+        alternatives=[],
+        created_at="2026-12-21T00:00:00Z",
+    )
+
+    # Positive savings should NOT have a leading minus sign
+    assert "$57.47" in html
+    assert "$15.16" in html
+    assert "$0.48" in html
+    assert "$73.11" in html
+    # The literal string "-$" should not appear for positive values
+    assert "-$57.47" not in html
+    assert "-$15.16" not in html
+    assert "-$0.48" not in html
+    assert "-$73.11" not in html
+
+
+def test_email_html_negative_savings_shows_minus_sign():
+    """Genuine cost increases (negative savings) should display with a minus sign."""
+    from app.services.email import EmailService
+
+    service = EmailService()
+    html = service._build_email_html(
+        report_title="Test Report",
+        report_id="rep-456",
+        current_monthly_cost=100.0,
+        optimized_monthly_cost=120.0,
+        monthly_savings=-20.0,
+        annual_savings=-240.0,
+        savings_percentage=-20.0,
+        strategies=[
+            {"name": "Model Substitution", "monthly_savings": -15.0},
+            {"name": "Prompt Caching", "monthly_savings": -5.0},
+        ],
+        alternatives=[],
+        created_at="2026-12-21T00:00:00Z",
+    )
+
+    # Negative savings (cost increase) should have a leading minus sign
+    assert "-$15.00" in html
+    assert "-$5.00" in html
+    assert "-$20.00" in html
 
 
 # ── Brevo config loading ──────────────────────────────────────────────

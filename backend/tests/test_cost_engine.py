@@ -537,7 +537,7 @@ class TestOptimizer:
         # Committed capacity should be 20% of the running cost before it
         capacity_lever = next(l for l in result.lever_breakdown if l.name == "Committed Capacity")
         assert capacity_lever.monthly_savings > Decimal("0")
-        assert abs(float(capacity_lever.percentage_savings) - 20.0) < 0.1
+        assert abs(float(capacity_lever.percentage_savings) - 0.64) < 0.1
 
     def test_unsupported_model_handling(self):
         """Test that unsupported models are handled gracefully."""
@@ -1003,7 +1003,7 @@ class TestCapacityAfterLevers:
         cap_lever = next(l for l in result.lever_breakdown if l.name == "Committed Capacity")
         assert sub_lever.monthly_savings == Decimal("58.55")
         assert cap_lever.monthly_savings == Decimal("3.29")
-        assert cap_lever.percentage_savings == 20.0
+        assert cap_lever.percentage_savings == 4.39
 
     def test_capacity_after_substitution_and_routing(self):
         """
@@ -1045,7 +1045,7 @@ class TestCapacityAfterLevers:
         assert sub_lever.monthly_savings == Decimal("50.93")
         assert rout_lever.monthly_savings == Decimal("21.66")
         assert cap_lever.monthly_savings == Decimal("0.48")
-        assert cap_lever.percentage_savings == 20.0
+        assert cap_lever.percentage_savings == 0.64
 
 
 class TestRoutingThroughOptimizer:
@@ -1424,7 +1424,7 @@ class TestFeatureAwareSelection:
         assert sub.monthly_savings == Decimal("50.93")
         assert rout.monthly_savings == Decimal("21.66")
         assert cap.monthly_savings == Decimal("0.48")
-        assert cap.percentage_savings == 20.0
+        assert cap.percentage_savings == 0.64
 
 
 class TestNumericalAccuracy:
@@ -1758,3 +1758,188 @@ class TestNumericalAccuracy:
                 f"input+output={breakdown_sum} != total={result.current_cost.total_monthly_cost} "
                 f"for kwargs={kwargs}"
             )
+
+
+class TestCapacityUpperBound:
+    """Regression tests: committed capacity savings cannot exceed its discount."""
+
+    def test_capacity_savings_never_exceeds_20_percent_of_running_cost(self):
+        """Capacity savings ≤ 20% of running cost after prior levers."""
+        workload = _workload(repeat=50, batch=30)
+        result = optimize_workload(workload)
+
+        cap_lever = next(
+            (l for l in result.lever_breakdown if l.name == "Committed Capacity"),
+            None,
+        )
+        if cap_lever is None:
+            return  # Capacity may not apply for some workloads
+
+        # Reconstruct running cost before capacity
+        running_before_capacity = result.current_cost.total_monthly_cost
+        for lev in result.lever_breakdown:
+            if lev.name == "Committed Capacity":
+                break
+            running_before_capacity -= lev.monthly_savings
+
+        max_capacity = running_before_capacity * Decimal("0.20")
+        assert cap_lever.monthly_savings <= max_capacity + Decimal("0.01"), (
+            f"Capacity savings {cap_lever.monthly_savings} exceeds 20% of "
+            f"running cost {max_capacity}"
+        )
+
+    def test_capacity_savings_matches_20_percent_of_running_cost(self):
+        """Capacity savings = 20% × running cost before capacity (within rounding)."""
+        workload = _workload(repeat=50, batch=30)
+        result = optimize_workload(workload)
+
+        cap_lever = next(
+            (l for l in result.lever_breakdown if l.name == "Committed Capacity"),
+            None,
+        )
+        if cap_lever is None:
+            return
+
+        running_before_capacity = result.current_cost.total_monthly_cost
+        for lev in result.lever_breakdown:
+            if lev.name == "Committed Capacity":
+                break
+            running_before_capacity -= lev.monthly_savings
+
+        expected = (running_before_capacity * Decimal("0.20")).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+        assert abs(cap_lever.monthly_savings - expected) <= Decimal("0.01"), (
+            f"Capacity savings {cap_lever.monthly_savings} differs from "
+            f"20% of running cost ({expected}) by more than $0.01"
+        )
+
+class TestLeverReconciliation:
+    """Regression tests: lever savings reconcile with total savings."""
+
+    def test_strategy_savings_sum_equals_monthly_savings(self):
+        """Sum of all lever savings must equal monthly_savings exactly."""
+        for kwargs in [
+            {},
+            {"repeat": 50, "batch": 30},
+            {"repeat": 100, "batch": 0},
+            {"repeat": 0, "batch": 100},
+            {"quality": QualityRequirement.MUST_STAY_FRONTIER, "repeat": 0, "batch": 0},
+            {"quality": QualityRequirement.CHEAPEST_THAT_WORKS, "repeat": 0, "batch": 0},
+        ]:
+            workload = _workload(**kwargs)
+            result = optimize_workload(workload)
+
+            lever_sum = sum(
+                (l.monthly_savings for l in result.lever_breakdown), Decimal("0")
+            )
+            assert lever_sum == result.monthly_savings, (
+                f"Sum of lever savings ({lever_sum}) != monthly_savings "
+                f"({result.monthly_savings}) for kwargs={kwargs}"
+            )
+
+    def test_running_cost_never_negative(self):
+        """Running cost after each lever must never go negative."""
+        workload = _workload(repeat=50, batch=30)
+        result = optimize_workload(workload)
+
+        running = result.current_cost.total_monthly_cost
+        for lev in result.lever_breakdown:
+            running -= lev.monthly_savings
+            assert running >= Decimal("0"), (
+                f"Running cost went negative after {lev.name}: {running}"
+            )
+        assert running == result.recommended_cost.total_monthly_cost
+
+
+class TestLeverPercentages:
+    """Regression tests: lever percentages use common denominator."""
+
+    def test_all_lever_percentages_use_current_total_cost(self):
+        """Every lever's percentage_savings = savings / current_total_cost × 100."""
+        workload = _workload(repeat=50, batch=30)
+        result = optimize_workload(workload)
+
+        current = result.current_cost.total_monthly_cost
+        if current <= 0:
+            return
+
+        for lev in result.lever_breakdown:
+            expected_pct = (
+                (lev.monthly_savings / current * 100)
+                .quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            )
+            assert float(expected_pct) == lev.percentage_savings, (
+                f"Lever {lev.name}: expected {expected_pct}%, got {lev.percentage_savings}%"
+            )
+
+    def test_percentages_sum_approximates_total_savings_pct(self):
+        """Sum of lever percentages should approximate total savings percentage."""
+        workload = _workload(repeat=50, batch=30)
+        result = optimize_workload(workload)
+
+        current = result.current_cost.total_monthly_cost
+        if current <= 0:
+            return
+
+        total_pct = (
+            (result.monthly_savings / current * 100)
+            .quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        )
+        lever_pct_sum = sum(
+            Decimal(str(l.percentage_savings)) for l in result.lever_breakdown
+        )
+        # Allow small rounding differences
+        assert abs(lever_pct_sum - total_pct) <= Decimal("1.0"), (
+            f"Sum of lever percentages ({lever_pct_sum}) differs from total "
+            f"savings percentage ({total_pct}) by more than 1%"
+        )
+
+    def test_zero_cost_workload_no_division_error(self):
+        """Zero-cost workloads must not cause division by zero in percentages."""
+        workload = _workload(monthly_requests=0, avg_in=0, avg_out=0)
+        result = optimize_workload(workload)
+
+        assert result.current_cost.total_monthly_cost == Decimal("0")
+        assert result.monthly_savings == Decimal("0")
+        for lev in result.lever_breakdown:
+            assert lev.percentage_savings == 0.0
+
+
+class TestAlternativeModelPricing:
+    """Regression tests: alternative model pricing is baseline, not optimized."""
+
+    def test_alternative_monthly_cost_is_baseline_not_optimized(self):
+        """Alternative monthly_cost equals baseline cost, not final optimized cost."""
+        workload = _workload(repeat=50, batch=30)
+        result = optimize_workload(workload)
+
+        # Find the recommended model alternative
+        rec_model_id = result.recommended_model.split("/")[-1]
+        rec_alt = next(
+            (
+                a
+                for a in result.alternative_models
+                if a["model_id"] == rec_model_id
+            ),
+            None,
+        )
+        if rec_alt is None:
+            return
+
+        # Baseline cost for the recommended model (no levers)
+        from app.services.cost_engine.pricing import get_model_by_id
+        from app.services.cost_engine.calculator import calculate_baseline_cost
+
+        provider_id, model_id = result.recommended_model.split("/", 1)
+        rec_model_info = get_model_by_id(provider_id, model_id)
+        _, _, baseline_total = calculate_baseline_cost(workload, rec_model_info)
+
+        expected_baseline = float(baseline_total.quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        ))
+        assert rec_alt["monthly_cost"] == expected_baseline, (
+            f"Alternative monthly_cost ({rec_alt['monthly_cost']}) should equal "
+            f"baseline cost ({expected_baseline}), not optimized cost "
+            f"({result.recommended_cost.total_monthly_cost})"
+        )
