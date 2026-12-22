@@ -1,6 +1,6 @@
 # TokenWise Build Log
 
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-23
 
 > Earlier entries are preserved as historical records. Test counts from those days are historical.
 
@@ -177,3 +177,26 @@
 **Tomorrow:**
 
 - Add the video demonstration to the project and perform a final documentation review and consistency check.
+
+## Day 6 — 2026-12-23
+
+**Hours worked:** 0.5
+
+**Shipped today:**
+- Completed the final source-code verification of `ARCHITECTURE.md`.
+- Verified the model catalog caching mechanism and corrected its documentation to distinguish backend process-level caching from frontend fetching.
+- Confirmed the Vite alias configuration, Groq temperature setting, model catalog details (14 selectable models across six providers), and architecture diagram against the actual implementation.
+- Completed the final review of the architecture documentation without modifying application code.
+- Created a Demo Video with explaination and provided in the `README.md`.
+
+**Learned:**
+
+- Understood the difference between backend process-level caching and frontend data fetching on each page load.
+- Improved the practice of verifying technical documentation directly against source code.
+
+**Stuck on:**
+
+- Nothing.
+
+**Tomorrow:**
+- Nothing left 

@@ -1,6 +1,6 @@
 # TokenWise — System Architecture
 
-**Status:** All core features implemented — cost optimization engine, AI intake, report persistence, lead capture, Brevo transactional email integration, public report sharing, Open Graph metadata, PNG previews, per-IP rate limiting, LLM daily spending protection, price-drop alert signup and persistence, and Meterline high-savings consultation offer.
+**Status:** All core features implemented — cost optimization engine, AI intake, report persistence, lead capture, Brevo transactional email integration, public report sharing, Open Graph metadata, PNG previews, per-IP rate limiting, LLM daily spending protection, price-drop alert signup and persistence, and Meterline high-savings consultation offer. Deployed as a demo application (Vercel frontend, Render backend, Supabase PostgreSQL); not production-ready.
 **Last Updated:** 2026-12-22
 
 ## Overview
@@ -406,7 +406,19 @@ Do not treat any specific `verified_at` date in this document as current; consul
 
 ## Deployment Architecture
 
-**Status:** Not deployed. There is no verified production deployment, no deployment configuration, and no production URL. CI passes on GitHub Actions but CI passing does not constitute deployment.
+**Status:** Deployed demo application (not production-ready). Frontend is hosted on Vercel, the backend on Render, and PostgreSQL on Supabase. CI runs on GitHub Actions; database migrations are executed through a GitHub Actions workflow. The application is a deployed demo — it is not claimed to be production-hardened.
+
+### Live URLs
+- Frontend: https://token-wise-pied.vercel.app/
+- Backend: https://tokenwise-pu53.onrender.com/
+- API Documentation: https://tokenwise-pu53.onrender.com/docs
+
+### Hosting
+- **Frontend:** Vercel (React + Vite build)
+- **Backend:** Render (FastAPI / Uvicorn)
+- **Database:** Supabase PostgreSQL (connection via `DATABASE_URL`)
+- **AI:** Groq API
+- **Email:** Brevo transactional email
 
 ### CI (GitHub Actions)
 `.github/workflows/ci.yml` defines two jobs:
@@ -428,19 +440,28 @@ Do not treat any specific `verified_at` date in this document as current; consul
 
 Both jobs have passed on the current `main` branch.
 
+### Database Migrations
+Alembic manages schema changes. Three migrations exist in `backend/alembic/versions/`:
+1. `1d083ba153a4` — create `optimization_reports` and `leads`
+2. `324aeca698ee` — add `public_share_token` and `is_public` to `optimization_reports`
+3. `4a7f2c9e1b3d` — create `price_drop_alerts`
+
+All three migrations were applied to the Supabase database through a GitHub Actions migration workflow. Verified tables after migration: `alembic_version`, `optimization_reports`, `leads`, `price_drop_alerts`.
+
 ### Local Development
 - Frontend: `npm run dev` (Vite dev server)
 - Backend: `python -m uvicorn app.main:app --reload` from `backend`
-- Database: PostgreSQL via `DATABASE_URL`; Supabase is an optional hosted option, not a configured deployment
-- Migrations: Alembic (three migration files exist in `backend/alembic/versions/`: reports/leads, public share token, price-drop alerts). No live database is configured locally or in CI, so migrations have not been applied to a running database — they exist as versioned files ready to run against a PostgreSQL instance via `DATABASE_URL`.
+- Database: PostgreSQL via `DATABASE_URL`; Supabase is the configured hosted database for the deployed demo. Alembic migrations run against `DATABASE_URL`.
+- Migrations: `alembic upgrade head` (run against a reachable PostgreSQL instance via `DATABASE_URL`)
 
-### Production Requirements (not configured)
-- Serve the built frontend and API on a reachable origin; route `/share/*` to the backend for crawler HTML/PNG
-- Set `PUBLIC_BASE_URL` to the public frontend/API origin
-- Configure secrets and Groq/Brevo keys in the environment
-- Add hosting, database provisioning, monitoring, and distributed spending-tracker state before claiming deployment
+### Production Hardening (remaining work)
+Hosting and database provisioning are configured. The following are genuine remaining hardening items, not yet implemented:
+- **Distributed rate-limit state** — `RateLimitMiddleware` is in-memory (Python `dict` per process); not shared across workers/instances. Replace with Redis-backed sliding window for multi-instance deployments.
+- **Distributed LLM spending protection** — `LLMSpendingTracker` is an in-memory singleton per process; the $5/day cap is not globally enforceable across multiple workers/instances. Move to shared state (e.g., Redis) for distributed enforcement.
+- **Monitoring and operational improvements** — basic Python stdlib logging only (unstructured, to stderr via the default handler); no centralized monitoring, metrics, or error tracking. Add structured logging, request latency/error-rate metrics, and spend alerts for production operation.
+- **Additional security and scalability** — CORS/secret management review, connection-pool tuning, and caching as volume grows (see "Scaling to 10,000 Reports per Day").
 
-There is no verified production deployment.
+TokenWise is a deployed demo application, not a production-ready system.
 
 ## Scaling to 10,000 Reports per Day (Future Work)
 
@@ -450,14 +471,14 @@ The following are **proposed improvements, not implemented features**. No perfor
 2. **Indexing:** Existing indexes are defined on the SQLAlchemy models: `optimization_reports.created_at`, `optimization_reports.monthly_savings`, `optimization_reports.public_share_token`, `leads.email`, `leads.report_id`, `price_drop_alerts.email`, and `price_drop_alerts.report_id`. Additional indexes may be needed on query patterns (e.g., reports by date range, leads by email) as volume grows.
 3. **API instances:** FastAPI is stateless except for the in-memory rate limiter and LLM spending tracker. Multiple instances behind a load balancer require shared state (Redis) for rate limiting and spend tracking; otherwise each instance enforces limits independently.
 4. **Background email jobs:** Brevo email sending currently happens inline in the request/response cycle (`create_lead_and_notify`). For high volume, move to an asynchronous background job queue so lead capture returns immediately.
-5. **Caching:** The model catalog is cached in memory after first load. Add Redis or similar for shared catalog caching and frequent query results across instances.
+5. **Caching:** The backend model catalog is cached in memory after first load (module-level `_catalog_cache` in `backend/app/services/cost_engine/pricing.py`, process lifetime); the frontend fetches it on each page load with no client-side cache. Add Redis or similar for shared catalog caching and frequent query results across instances.
 6. **Rate limiting:** `RateLimitMiddleware` uses an in-memory `dict` keyed by IP. Not shared across instances — replace with Redis-backed sliding window for multi-instance deployments.
-7. **Monitoring:** No structured logging, metrics, or error tracking is implemented. Add request latency, error rates, and spend alerts before high-volume operation.
+7. **Monitoring:** Basic logging uses Python's standard library (`logging`, unstructured, to stderr via the default handler); structured/JSON logging, metrics, and error tracking are not implemented. Add request latency, error rates, and spend alerts before high-volume operation.
 
 ## Future Considerations
 
 1. **Authentication** — Add user accounts for saved reports (not implemented)
-2. **Monitoring** — Structured logging, metrics, and error tracking (not implemented)
+2. **Monitoring** — Structured/JSON logging, metrics, and error tracking beyond basic stdlib logging (not implemented)
 3. **Caching** — Redis for model catalog and frequent queries (not implemented)
 4. **Distributed spend tracking** — Shared-state LLM budget enforcement across instances (not implemented)
 

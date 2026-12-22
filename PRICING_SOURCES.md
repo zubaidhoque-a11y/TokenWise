@@ -2,7 +2,7 @@
 
 This document records the official pricing sources used for all model costs in the TokenWise cost engine.
 
-**Last Updated:** 2026-12-22
+**Last Updated:** 2026-12-23
 **Last Verified:** 2025-01-15
 
 ## Catalog Source of Truth
@@ -30,7 +30,7 @@ The authoritative model catalog is `backend/app/data/model_catalog.json`. It con
 
 All 14 catalog models have non-null input and output pricing and no `availability` exclusions in the shipped `model_catalog.json`. The cost engine's `_is_selectable()` function considers a model selectable when it has valid pricing and its `availability` field is not `retired`, `shut_down`, or `enterprise_only`. Since no catalog entry currently sets an `availability` field, all 14 models pass the selectability check.
 
-**Important discrepancy:** OpenAI shut down GPT-3.5 Turbo (gpt-3.5-turbo) on July 2024. The TokenWise catalog still lists gpt-3.5-turbo with valid pricing ($0.50 input / $1.50 output per 1M tokens) and no availability exclusion, so the cost engine treats it as selectable. This catalog entry does not reflect OpenAI's current model availability. The catalog is the internal source of truth for TokenWise calculations but may not match real-world provider availability.
+**Important discrepancy:** OpenAI's current API documentation states that GPT-3.5 Turbo (gpt-3.5-turbo) was shut down on October 23, 2026. (July 2024 was when OpenAI recommended GPT-4o mini as its replacement, not the shutdown date.) The TokenWise catalog still lists gpt-3.5-turbo with historical pricing recorded on 2025-01-15 ($0.50 input / $1.50 output per 1M tokens) and no availability exclusion, so the cost engine treats it as selectable. This catalog entry reflects historical pricing, not current availability. This is a separate catalog/cost-engine issue: the optimizer should not recommend a model that is no longer available, but the shipped catalog does not yet exclude it. The catalog is the internal source of truth for TokenWise calculations but may not match real-world provider availability.
 
 ## Pricing Table
 
@@ -59,7 +59,7 @@ All 14 catalog models have non-null input and output pricing and no `availabilit
 4. Google, Mistral, DeepSeek, and Groq entries have null cache pricing and `batch_supported: false` in the catalog.
 5. All prices are for standard pay-as-you-go usage. Enterprise/committed capacity pricing is not included (the 20% committed capacity assumption in `capacity.py` is an assignment assumption, not an actual provider discount).
 6. **Historical vs current pricing:** The prices listed above were verified on 2025-01-15 and are used by the TokenWise cost engine as recorded in `model_catalog.json`. Provider prices may have changed since that date. TokenWise does not perform live price re-verification; the catalog values are historical snapshots, not current provider rates.
-7. **OpenAI GPT-3.5 Turbo:** OpenAI discontinued gpt-3.5-turbo in July 2024. The TokenWise catalog still lists it with historical pricing and treats it as selectable. This catalog entry does not reflect current OpenAI availability.
+7. **OpenAI GPT-3.5 Turbo:** OpenAI's current API documentation states that gpt-3.5-turbo was shut down on October 23, 2026 (July 2024 was when OpenAI recommended GPT-4o mini as its replacement). The TokenWise catalog still lists it with historical pricing (verified 2025-01-15) and treats it as selectable. This catalog entry reflects historical pricing, not current availability, and is a separate catalog/cost-engine issue: the optimizer should not recommend a model that is no longer available, but the catalog does not yet exclude it.
 
 ## Verification Methodology
 

@@ -2,7 +2,7 @@
 
 **Know your AI costs. Optimize every token.**
 
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-23
 
 TokenWise helps developers, startups, and engineering teams understand their monthly LLM API expenditure and discover ways to reduce their AI infrastructure costs.
 
@@ -10,9 +10,9 @@ TokenWise helps developers, startups, and engineering teams understand their mon
 
 - **Multi-provider workload input** — OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, and hosted open-weight models
 - **Natural-language intake** — Describe your workload in plain English; AI extracts structured data with validation
-- **Deterministic cost engine** — Backend-calculated costs using verified provider pricing (no LLM math)
+- **Deterministic cost engine** — Backend-calculated costs using documented catalog pricing (no LLM math)
 - **Optimization levers** — Prompt caching, batch processing, model routing, and committed-capacity discounts
-- **Quality-compatible alternatives** — Cheapest model recommendations meeting your required quality tier
+- **Quality-filtered alternatives** — Alternative model recommendations filtered by your selected quality tier and task type; these are cost-based suggestions, not independently benchmarked or guaranteed quality matches.
 - **Results dashboard** — Cost and savings overview, workload comparison, alternative model recommendations, optimization strategy breakdown, savings contribution charts, and plain-English explanations
 
 ## Tech Stack
@@ -139,8 +139,8 @@ All 13 required documentation files exist.
 
 ## Verification Status
 
-- Backend: 231/231 tests passing (`pytest -q`).
-- Frontend: 38/38 Vitest tests passing across 4 test files.
+- Backend: 274/274 tests passing (`pytest -q`).
+- Frontend: 49/49 Vitest tests passing across 7 test files.
 
 Counts above reflect the current suite; older phase counts below are historical snapshots.
 
@@ -148,14 +148,14 @@ Counts above reflect the current suite; older phase counts below are historical 
 
 **Authentication:** There is no authentication, login, signup, or user-account system. API requests are not authenticated, and collected email addresses are used only for report delivery or lead capture, not as an identity. JWT/session-related settings in the example environment are reserved and unused.
 
-**Storage:** Unsaved workload data and results live in browser storage and route state: `localStorage` persists the workload form/draft until cleared, while `sessionStorage` holds analyze/results payloads until the tab is closed. PostgreSQL stores `optimization_reports` and `leads` only when a user explicitly saves a report or submits a lead. There is no automatic persistence of analyses and no per-user data because there are no accounts.
+**Storage:** Unsaved workload data and results live in browser storage and route state: `localStorage` persists the workload form/draft until cleared, while `sessionStorage` holds analyze/results payloads until the tab is closed. PostgreSQL stores `optimization_reports`, `leads`, and `price_drop_alerts` only when a user explicitly saves a report, submits a lead, or submits a price-drop alert signup. There is no automatic persistence of analyses and no per-user data because there are no accounts.
 
 ## Engineering Trade-offs
 
 Five key technical decisions and their trade-offs:
 
 1. **AI extracts structure, backend calculates costs** — The Groq LLM extracts structured workload information from natural language, but all financial calculations are performed by the deterministic Python backend. The AI never computes costs, savings, or recommendations.
-   - *Reasoning:* LLM math is unreliable for financial figures; verified provider pricing and Decimal arithmetic ensure auditability.
+   - *Reasoning:* LLM math is unreliable for financial figures; documented catalog pricing and Decimal arithmetic ensure auditability.
    - *Disadvantage:* AI extraction can still misclassify providers/models or miss fields, requiring user review and manual correction.
 
 2. **Backend-owned cost calculations** — All cost and savings values originate from the backend cost engine; the frontend only displays values returned by the API.
@@ -166,7 +166,7 @@ Five key technical decisions and their trade-offs:
    - *Reasoning:* Prevents double-counting savings where multiple levers could apply to the same tokens.
    - *Disadvantage:* The order of lever application affects individual contribution amounts; the total savings is correct but the breakdown depends on sequence.
 
-4. **Quality-compatible alternatives instead of cheapest unconditionally** — Alternative model recommendations are filtered to meet the workload's declared quality requirement and task type, rather than always suggesting the absolute cheapest model.
+4. **Quality-filtered alternatives instead of cheapest unconditionally** — Alternative model recommendations are filtered to meet the workload's declared quality requirement and task type, rather than always suggesting the absolute cheapest model.
    - *Reasoning:* Prevents recommending models that cannot meet the user's quality needs.
    - *Disadvantage:* May not show the maximum possible savings if a lower-tier model would technically work but doesn't meet the stated quality bar.
 
@@ -184,7 +184,7 @@ Five key technical decisions and their trade-offs:
 - ✅ Form validation with React Hook Form + Zod
 - ✅ localStorage persistence across reloads
 - ✅ Add/duplicate/remove/clear workload lines
-- ✅ Model catalog with 14 verified models
+- ✅ Model catalog with 14 catalog entries
 - ✅ Official pricing sources documented in `PRICING_SOURCES.md`
 - ✅ Model quality tiers documented in `MODEL_TIERS.md`
 - ✅ Deterministic cost engine with all optimization levers:
@@ -199,7 +199,7 @@ Five key technical decisions and their trade-offs:
   - `GET /api/v1/models` — Full model catalog
   - `POST /api/v1/optimize` — Cost optimization
 - ✅ Results view with summary cards, charts (Recharts), comparison tables
-- ✅ All 89 backend tests passing at that time (historical snapshot; current suite: 231/231)
+- ✅ All 89 backend tests passing at that time (historical snapshot; current suite: 274/274)
 - ✅ Frontend TypeScript strict mode, lint (1 warning), and production build passing
 
 ## Phase 3 Implementation Status
@@ -213,7 +213,7 @@ Five key technical decisions and their trade-offs:
 - ✅ Frontend: AIWorkloadIntake (description input + examples), ExtractedWorkloadReview (editable table with inferred/missing indicators)
 - ✅ Tab-based UI switching between AI Intake and Manual Entry
 - ✅ 46 automated backend AI intake tests (8 GroqClient + 21 IntakeService + 10 Parser + 7 IntakeAPI)
-- ✅ All 89 backend tests passing at that time (historical snapshot: 43 Phase 1/2 + 46 Phase 3; current suite: 231/231)
+- ✅ All 89 backend tests passing at that time (historical snapshot: 43 Phase 1/2 + 46 Phase 3; current suite: 274/274)
 - ✅ Frontend TypeScript strict mode, lint (1 warning), and production build passing
 - ✅ Deterministic cost engine remains unchanged — AI only extracts structure, never calculates costs
 
@@ -222,12 +222,12 @@ Five key technical decisions and their trade-offs:
 ### Completed
 - ✅ Cost and savings overview — current/optimized monthly cost, monthly savings, annual savings, savings percentage using actual backend values
 - ✅ Workload comparison — per-workload cost and savings table with expandable row details
-- ✅ Alternative model recommendations — up to three quality-compatible alternatives per workload with pricing, savings, tiers, and trade-offs
+- ✅ Alternative model recommendations — up to three quality-filtered alternatives per workload (filtered by selected quality tier and task type) with pricing, savings, tiers, and trade-offs
 - ✅ Optimization strategy breakdown — Model Substitution, Prompt Caching, Batch Processing, Model Routing, and Committed Capacity with Recharts visualizations
 - ✅ Plain-English explanations — overall results, strategy explanations, recommendation explanations, workload-specific insights
 - ✅ Responsive dashboard layouts, accessibility improvements, loading/empty/error states
 - ✅ All results dashboard sections integrated with navigation
-- ✅ Backend: All 89 backend tests passing at that time (historical snapshot; current suite: 231/231)
+- ✅ Backend: All 89 backend tests passing at that time (historical snapshot; current suite: 274/274)
 - ✅ Frontend TypeScript strict mode, lint (1 warning), and production build passing
 
 ## Phase 5: Database, Lead Capture & Email Reports
@@ -246,7 +246,7 @@ Five key technical decisions and their trade-offs:
 - ✅ API service functions — saveReport, getReport, submitLead
 - ✅ LeadCapture component — React Hook Form + Zod validation, loading/success/error states
 - ✅ ResultsPage integration — "Email Report" tab
-- ✅ All 102 backend tests passing at Phase 5 completion (historical snapshot: 89 original + 13 Phase 5; current suite: 231/231)
+- ✅ All 102 backend tests passing at Phase 5 completion (historical snapshot: 89 original + 13 Phase 5; current suite: 274/274)
 - ✅ Frontend TypeScript strict mode, lint (1 warning), and production build passing
 
 ## Phase 6: Public Report Sharing, OG Metadata & Preview Images
@@ -259,7 +259,7 @@ Five key technical decisions and their trade-offs:
 - ✅ Branded PNG preview at `GET /share/{token}/image` (1200×630, Pillow, public data only: title + savings)
 - ✅ Frontend `PublicReportPage` at `/shared/:token` with loading/not-found/error states and progressive `document.title`/meta enhancement
 - ✅ Per-IP rate-limiting middleware (`RateLimitMiddleware`, 429 + `Retry-After`)
-- ✅ Automated tests at that time: 149 backend + frontend (Vitest) (historical snapshot; current totals: 231/231 backend and 38/38 frontend) — see `TESTS.md`
+- ✅ Automated tests at that time: 149 backend + frontend (Vitest) (historical snapshot; current totals: 274/274 backend and 49/49 frontend) — see `TESTS.md`
 - ✅ `PUBLIC_BASE_URL` setting (default `http://localhost:5173`) for canonical OG/image URLs
 
 ### Deployment requirement
@@ -269,7 +269,9 @@ Five key technical decisions and their trade-offs:
 
 ## Deployment
 
-TokenWise is deployed and live. The frontend is hosted on Vercel and communicates with the FastAPI backend hosted on Render. PostgreSQL is provided by Supabase, with Alembic managing schema migrations through a GitHub Actions workflow.
+TokenWise is deployed as a demo and is live. The frontend is hosted on Vercel and communicates with the FastAPI backend hosted on Render. PostgreSQL is provided by Supabase, with Alembic managing schema migrations through a GitHub Actions workflow.
+
+**Status:** Deployed demo only, not production-ready; main features are tested on the live demo. Deployment completion does not establish production readiness.
 
 ### Live URLs
 
@@ -301,9 +303,7 @@ TokenWise is deployed and live. The frontend is hosted on Vercel and communicate
 
 ### Demo Video
 
-[Watch TokenWise Demo](DEMO_VIDEO_URL)
-
-Demo video link will be added soon.
+The demo video is linked in the [Screenshots and Demo](#screenshots-and-demo) section.
 
 ## Screenshots and Demo
 
@@ -328,10 +328,7 @@ Cost overview, savings analysis, alternative model recommendations, and optimiza
 
 ### Demo Video
 
-[Watch TokenWise Demo](DEMO_VIDEO_URL)
-
-Video coming soon after recording.
-
+[Watch TokenWise Demo](https://drive.google.com/file/d/1gY42hOIxs7ET0v3m0egwKih_pSOmOJAm/view?usp=sharing)
 
 ## License
 

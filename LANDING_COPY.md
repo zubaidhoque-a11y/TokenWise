@@ -1,6 +1,6 @@
 # Landing Copy
 
-**Last Updated:** 2026-12-22
+**Last Updated:** 2026-12-23
 
 **Note:** All copy below reflects the implemented application state. Unsupported branding, links, and route claims are marked with **[NEEDS USER INPUT]**.
 
@@ -25,7 +25,7 @@
 
 **Main headline:** Know your AI costs. Optimize every token.
 
-**Subheadline:** Understand your LLM spending, discover smarter model alternatives, and reduce your AI infrastructure costs with deterministic, verified pricing.
+**Subheadline:** Understand your LLM spending, discover smarter model alternatives, and reduce your AI infrastructure costs with deterministic calculations based on the documented model catalog and its pricing sources.
 
 **Primary CTA:** Analyze My AI Costs → /analyze
 
@@ -69,7 +69,7 @@
 
 4. **Optimization levers** — Prompt caching, batch processing, model routing, and committed-capacity discounts with full savings breakdown.
 
-5. **Quality-compatible alternatives** — Cheapest model recommendations that meet your required quality tier, with trade-offs explained.
+5. **Cost-based model alternatives** — Cheapest model recommendations filtered by your required quality tier, with trade-offs explained.
 
 6. **Shareable public reports** — Unique public URLs with dynamic Open Graph images. Sensitive contact details stay private.
 
@@ -79,7 +79,7 @@
 
 **Section heading:** Example savings
 
-**Section description:** Hypothetical estimates based on verified provider pricing. These are illustrative calculations, not actual customer results, and assume specific monthly volumes that must be confirmed per user.
+**Section description:** Hypothetical, illustrative estimates based on calculations from the documented model catalog and its pricing sources. These are not actual customer results; the specific dollar figures and monthly volumes are not independently validated against reproducible workloads and are marked for user confirmation or removal before public use.
 
 **Assumptions:** Each example assumes a fixed monthly volume for a single model/pattern; actual savings vary by usage pattern, task type, quality requirement, and current provider pricing. Volumes are not stated and should be treated as placeholders.
 
@@ -97,7 +97,7 @@
 - Optimized monthly spend: $930
 - Savings: $2,170/mo
 
-*Note: These are illustrative example calculations based on verified provider pricing. The specific dollar figures and monthly volumes have not been independently validated against a reproducible workload and should not be treated as actual customer results or guaranteed savings.*
+*Note: These are illustrative example calculations based on the documented model catalog and its pricing sources. The specific dollar figures and monthly volumes have not been independently validated against a reproducible workload, are not guaranteed savings, and should be confirmed or removed before public use.*
 
 ---
 
@@ -111,7 +111,7 @@
 
 1. **Is TokenWise free?**
    - The cost analyzer is free to use. No account, login, or signup is required to analyze workloads, save reports, or generate public report links. Saving a report stores it in PostgreSQL but does not tie it to a user account.
-   - Usage is subject to a per-IP rate limit (sliding window). There is no enforced spending cap on AI extraction; a `$5/day` figure is defined in configuration but is never read, enforced, or monitored.
+   - Usage is subject to a per-IP rate limit (sliding window). AI extraction is also subject to an in-memory daily spending cap: `MAX_DAILY_LLM_COST_USD` (default `$5/day`) is enforced by a per-process `LLMSpendingTracker` using an `asyncio.Lock`, reserving estimated cost before each Groq request and charging the actual cost after completion. Counters reset at midnight UTC. This is a best-effort, per-process limit, not a distributed cap across multiple backend instances (each instance tracks its own budget), and it resets on restart.
 
 2. **Which providers are supported?**
    - OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, and hosted open-weight models such as Llama via Groq.
@@ -126,7 +126,7 @@
    - All calculations run on the backend using verified provider pricing. AI is only used to extract structured workload data from natural language.
 
 5. **Is there a spending cap on AI extraction?**
-   - No. A `$5/day` figure (`MAX_DAILY_LLM_COST_USD`) is defined in configuration but is never read, enforced, or monitored. There is no enforced or monitored spending cap.
+   - There is a best-effort, per-process cap, not a distributed hard limit. A `$5/day` figure (`MAX_DAILY_LLM_COST_USD`, default) is enforced by an in-memory `LLMSpendingTracker` with an `asyncio.Lock`: it reserves estimated cost before each Groq request, releases it after completion, and charges the actual estimated cost. Counters reset at midnight UTC. Because state is in-memory and per-process, it is not a distributed spending limit across multiple backend instances (each instance tracks its own budget) and resets on restart; it is not a production-safe hard cap.
 
 ---
 

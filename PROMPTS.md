@@ -1,7 +1,7 @@
 # TokenWise — AI Prompts and Schemas
 
 **Version:** 0.3.0 (Phase 3)
-**Last Updated:** 2026-12-22
+**Last Updated:** 2026-12-23
 
 ## Overview
 
@@ -220,6 +220,17 @@ The parser applies an additional layer of catalog validation before workloads re
 4. **Confirmation behavior** — Non-selectable but existing models are kept in the workload with `needs_confirmation` populated so the user can review and substitute an active model. Nonexistent models raise `AIValidationError` and block extraction until corrected.
 
 The cost engine separately rejects null-priced models from `GET /api/v1/models` (`get_selectable_models`) and raises `ValueError` (HTTP 400) from `POST /api/v1/optimize` when a null-priced model is submitted. The availability-status rejection (`retired`/`shut_down`/`enterprise_only`) exists in `get_selectable_models` but is not currently triggered by any catalog entry.
+
+### GPT-3.5 Turbo: Current Behavior and Known Inconsistency
+
+`gpt-3.5-turbo` is currently accepted across the pipeline, which is a known inconsistency with `PRICING_SOURCES.md`:
+
+- **System prompt**: The model mapping includes `"GPT-3.5" or "3.5-turbo" → "gpt-3.5-turbo"`, so the extractor is instructed to normalize a user's mention of GPT-3.5 to this catalog ID.
+- **Catalog validation**: `validate_model_exists("openai", "gpt-3.5-turbo")` returns `True` because the model is present in `model_catalog.json` with input/output pricing ($0.50 / $1.50 per 1M tokens).
+- **Selectability**: `is_model_selectable("openai", "gpt-3.5-turbo")` returns `(True, None)` because pricing is non-null and the catalog entry has no `availability` field (it is not `retired`, `shut_down`, or `enterprise_only`). The parser therefore **accepts** the model, keeps it in the workload, and does **not** add it to `needs_confirmation` or `inferred_fields`; it does not reject discontinued models.
+- **Cost engine**: `get_selectable_models()` includes it, and the recommendation/optimization logic (`get_quality_compatible_models`, used by the optimizer) does not filter on `availability`, so it can be recommended and optimized.
+
+**Known inconsistency (flagged for implementation review):** `PRICING_SOURCES.md` states that OpenAI's current API documentation reports GPT-3.5 Turbo was shut down on October 23, 2026 (July 2024 was when OpenAI recommended GPT-4o mini as its replacement), yet the catalog still includes it with no `availability` marker, so the parser and optimizer treat it as selectable. A user could therefore be routed to a model that is no longer available. Recommended implementation follow-up (not applied in this documentation task): mark `gpt-3.5-turbo` as `shut_down` in the catalog (or otherwise exclude it from selectable results) so the parser and cost engine stop accepting/recommending it. This documentation-only change does not alter the catalog, prompts, or application code.
 
 ## Prompt Improvements Log
 

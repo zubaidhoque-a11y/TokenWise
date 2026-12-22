@@ -2,29 +2,29 @@
 
 This document describes the automated test suite for TokenWise.
 
-**Last Updated:** 2026-12-22
+**Last Updated:** 2026-12-23
 
 ## Test Overview
 
 | Test Suite | Tests | Status |
 |---|---:|:---|
-| Backend Cost Engine | 91+ | ✅ Passing |
+| Backend Cost Engine | 99 | ✅ Passing |
 | Backend API | 12 | ✅ Passing |
-| Backend Health | 1 | ✅ Passing |
+| Backend Health | 11 | ✅ Passing |
 | Backend AI Intake | 55 | ✅ Passing |
-| Backend Phase 5 (Reports, Leads, Email) | 32 | ✅ Passing |
+| Backend Phase 5 (Reports, Leads, Email) | 34 | ✅ Passing |
 | Backend Rate Limiting | 6 | ✅ Passing |
 | Backend Public Sharing | 24 | ✅ Passing |
 | Backend OG / Share Pages | 10 | ✅ Passing |
-| Backend LLM Spending | — | ✅ Passing |
-| Backend Price Drop Alerts | — | ✅ Passing |
-| **Total Backend** | **264** | ✅ **All Passing** |
+| Backend LLM Spending | 11 | ✅ Passing |
+| Backend Price Drop Alerts | 12 | ✅ Passing |
+| **Total Backend** | **274** | ✅ **All Passing** |
 | Frontend Vitest | 49 | ✅ Passing |
 | Frontend TypeCheck | — | ✅ Passing |
 | Frontend Lint | — | ✅ Passing (1 pre-existing warning) |
 | Frontend Build | — | ✅ Passing |
 
-> Older phase counts (89, 102, 149, 231 backend tests; 20, 38 frontend tests) are historical snapshots and are superseded by the current totals above. Individual backend category counts above reflect documented files; additional test files (`test_llm_spending.py`, `test_price_drop_alerts.py`) contribute to the 264 total.
+> Older phase counts (89, 102, 149, 231 backend tests; 20, 38 frontend tests) are historical snapshots and are superseded by the current totals above. Individual backend category counts above reflect documented files; additional test files (`test_llm_spending.py`, `test_price_drop_alerts.py`) contribute to the 274 total.
 
 ## Backend Tests (pytest)
 
@@ -36,10 +36,10 @@ This document describes the automated test suite for TokenWise.
 
 ### Test Files
 
-#### `test_health.py` (1 test)
+#### `test_health.py` (11 tests)
 - `test_health_endpoint` — Verifies `GET /api/v1/health` returns 200 with correct schema
 
-#### `test_cost_engine.py` (91 tests)
+#### `test_cost_engine.py` (99 tests)
 
 **Pricing Service (6 tests)** — `TestPricing`
 - `test_get_model_by_id_existing` — Retrieves known model
@@ -175,7 +175,7 @@ This document describes the automated test suite for TokenWise.
 - `test_get_selectable_models_for_provider_anthropic` — Anthropic selectable list
 - `test_get_selectable_models_for_provider_mistral` — Mistral selectable list
 
-#### `test_phase5.py` (32 tests)
+#### `test_phase5.py` (34 tests)
 
 **Report Schemas (7 tests)**
 - `test_report_create_valid` — Valid report creation passes validation
@@ -204,6 +204,10 @@ This document describes the automated test suite for TokenWise.
 - `test_email_service_send_invalid_sender` — Brevo 400 raises EmailSendError
 - `test_email_service_reads_brevo_config` — Loads BREVO_API_KEY, EMAIL_FROM, EMAIL_FROM_NAME
 - `test_email_service_send_not_configured_raises` — Sending without credentials raises EmailSendError
+
+**Email HTML Savings Display (2 tests)**
+- `test_email_html_positive_savings_no_negative_sign` — Positive savings render without a leading minus sign
+- `test_email_html_negative_savings_shows_minus_sign` — Negative savings (cost increases) render with a minus sign
 
 **Repository (3 tests)**
 - `test_create_report_repository` — Report repository adds and commits
@@ -282,6 +286,12 @@ This document describes the automated test suite for TokenWise.
 - `test_share_image_long_title` — Handles 200-char title without error
 - `test_share_page_image_url_points_to_image_endpoint` — og:image points to `/share/:token/image`
 
+#### `test_llm_spending.py` (11 tests) — LLM spending budget
+Verifies the in-memory daily `$5` budget: normal spending within budget, blocking requests that would exceed the remaining budget or the full daily limit, allowing zero-cost requests even when exhausted, serializing concurrent reservations, releasing reservations on failed requests, resetting at midnight UTC, cost estimation from per-million pricing (null pricing treated as 0), the `is_budget_exhausted` property, and `get_status` monitoring fields.
+
+#### `test_price_drop_alerts.py` (12 tests) — Price-drop alert signups
+Covers schema validation (optional/null `report_id`, invalid email, negative `monthly_savings`), service persistence and lookup by email + report (mocked session), and API behavior on `POST /api/v1/price-drop-alerts` (404 for a missing report, 201 on success, 422 for invalid email, and 201 when `report_id` is omitted).
+
 ### Running Tests
 
 ```bash
@@ -356,9 +366,9 @@ The following were verified manually during development:
 
 ## Local Quality Checks
 
-The following checks are performed locally (no automated merge enforcement is configured):
+The following checks are performed locally. GitHub Actions CI is configured (a push/pull-request workflow running backend tests and frontend tests/typecheck/lint/build, plus a manual workflow that runs database migrations); this does not imply branch protection or mandatory merge checks. Local checks:
 
-- ✅ 264 backend tests passing (`pytest tests/ -q` from `backend/`)
+- ✅ 274 backend tests passing (`pytest tests/ -q` from `backend/`)
 - ✅ 49 frontend Vitest tests passing across 7 files (`npm test` from `frontend/`)
 - ✅ Frontend TypeScript strict check (0 errors, `npx tsc --noEmit`)
 - ✅ Frontend lint passes (1 pre-existing `badge.tsx` warning)

@@ -1,8 +1,8 @@
 # Go-To-Market Strategy
 
-**Last Updated:** 2026-12-22
+**Last Updated:** 2026-12-23
 
-**Note:** All figures below are planned targets and assumptions, not measured results. TokenWise has no deployed production environment, no analytics, and no customer data at this time.
+**Note:** TokenWise is deployed as a demo using Vercel (frontend), Render (backend), and Supabase PostgreSQL. It is not production-ready. The figures in this document are planned targets and assumptions, not measured results. Do not claim actual customer traction, validated user numbers, or measured acquisition results. Deployment does not mean customer traction has been established.
 
 ## 1. Target Customer
 
@@ -10,7 +10,7 @@ TokenWise serves three primary customer segments:
 
 - **Individual developers** integrating language models into side projects. They need quick, free cost estimates without account setup.
 - **Early-stage startups** building AI-powered products with growing token usage. They need to compare models and providers before committing to expensive infrastructure.
-- **Established engineering teams** using multiple LLM providers such as OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, and Groq. They need deterministic cost calculations across providers and quality-compatible model alternatives.
+- **Established engineering teams** using multiple LLM providers such as OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, and Groq. They need deterministic cost calculations across providers and cost-based model alternatives.
 
 Founders and technical decision-makers in all segments share concern about unpredictable AI infrastructure costs.
 
