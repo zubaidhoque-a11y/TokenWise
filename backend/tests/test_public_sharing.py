@@ -342,9 +342,12 @@ async def test_api_get_public_report_invalid_token():
 @pytest.mark.asyncio
 async def test_api_get_public_report_private_report():
     """GET /reports/public/{token} should return 404 for non-public reports."""
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        response = await ac.get("/api/v1/reports/public/00000000-0000-0000-0000-000000000000")
+    from app.services import reports as report_service
+
+    with patch.object(report_service, "get_report_by_public_token", return_value=None):
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            response = await ac.get("/api/v1/reports/public/00000000-0000-0000-0000-000000000000")
     assert response.status_code == 404
 
 
