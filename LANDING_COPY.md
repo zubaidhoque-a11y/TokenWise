@@ -1,6 +1,6 @@
 # Landing Copy
 
-**Last Updated:** 2026-12-21
+**Last Updated:** 2026-12-22
 
 **Note:** All copy below reflects the implemented application state. Unsupported branding, links, and route claims are marked with **[NEEDS USER INPUT]**.
 
@@ -97,7 +97,7 @@
 - Optimized monthly spend: $930
 - Savings: $2,170/mo
 
-*Note: These are illustrative example calculations based on verified provider pricing. They are not actual customer results.*
+*Note: These are illustrative example calculations based on verified provider pricing. The specific dollar figures and monthly volumes have not been independently validated against a reproducible workload and should not be treated as actual customer results or guaranteed savings.*
 
 ---
 
@@ -110,13 +110,17 @@
 **Questions and answers:**
 
 1. **Is TokenWise free?**
-   - The cost analyzer is free to use. There is no account, login, or signup required to analyze workloads or save/share reports; saving reports stores data in PostgreSQL but is not tied to a user account.
+   - The cost analyzer is free to use. No account, login, or signup is required to analyze workloads, save reports, or generate public report links. Saving a report stores it in PostgreSQL but does not tie it to a user account.
+   - Usage is subject to a per-IP rate limit (sliding window). There is no enforced spending cap on AI extraction; a `$5/day` figure is defined in configuration but is never read, enforced, or monitored.
 
 2. **Which providers are supported?**
    - OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, and hosted open-weight models such as Llama via Groq.
 
 3. **Is my data stored?**
-   - Unsaved workload inputs live in browser storage (`localStorage`/`sessionStorage`) until cleared. Reports and leads are stored in PostgreSQL only when you explicitly save a report or submit a lead. Public reports exclude internal IDs and workload inputs.
+   - Unsaved workload inputs are stored in browser `localStorage` (key: `tokenwise_workload`) until you clear them. Analysis results are temporarily held in `sessionStorage` (key: `tokenwise:results`) for page-refresh resilience.
+   - Reports are saved to PostgreSQL only when you explicitly click "Save Report." Lead information (email) is saved to PostgreSQL only when you explicitly submit the email form.
+   - Public report responses include only: title, costs, savings, optimization results, and creation date. They do not expose internal report IDs, workload inputs, email addresses, or other contact details.
+   - No absolute privacy or security guarantees are made.
 
 4. **How are costs calculated?**
    - All calculations run on the backend using verified provider pricing. AI is only used to extract structured workload data from natural language.

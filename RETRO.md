@@ -9,7 +9,7 @@ This retrospective covers the verified project experience through commit `22320a
 - **Deterministic backend cost engine separate from AI extraction.** AI (Groq) only extracts structured workload data; all pricing, savings, and recommendations come from the Python backend using verified provider pricing and `Decimal` arithmetic. This prevented LLM math from corrupting financial figures.
 - **Sequential optimization levers.** Applying model substitution, prompt caching, batch processing, model routing, and committed capacity in sequence (each on the running cost) prevented double-counting savings. `test_prevents_double_counting` and related numerical-accuracy tests pass.
 - **Quality-compatible model alternatives.** Filtering cheaper model recommendations to the workload's declared quality tier and supported task types avoided recommending models that cannot meet the user's quality bar.
-- **Test-driven stabilization.** Updating stale catalog/test expectations to match the verified 14-model catalog resolved 31 failures; they were expectation mismatches, not engine regressions. Full backend suite: 241/241 (Python 3.9.6/pytest 8.4.2 and Python 3.12.4/pytest 9.2.0). Frontend: 38/38 Vitest; TypeScript strict check passes, lint passes (one pre-existing `badge.tsx` warning), production build succeeds.
+- **Test-driven stabilization.** Updating stale catalog/test expectations to match the verified 14-model catalog resolved 31 failures; they were expectation mismatches, not engine regressions. Full backend suite: 264/264 (Python 3.9.6/pytest 8.4.2 and Python 3.12.4/pytest 9.2.0). Frontend: 49/49 Vitest; TypeScript strict check passes, lint passes (one pre-existing `badge.tsx` warning), production build succeeds.
 - **Lever fix: common denominator + reconciliation.** All lever `percentage_savings` values now use `current_total_cost` as the common denominator (not the running cost after prior levers). Reconciliation after each adjustment recalculates percentages so lever savings sum exactly to `monthly_savings`. Regression tests added: `TestCapacityUpperBound`, `TestLeverReconciliation`, `TestLeverPercentages`, `TestAlternativeModelPricing`.
 - **Email report consistency.** Email HTML now includes recommended model section, savings breakdown table by strategy, assumptions & disclosures block, and tier labels. Leads service passes `recommended_model` and dict-form strategies with `monthly_savings`.
 - **Frontend numeric handling.** `ResultsOverview`, `LeadCapture`, `WorkloadComparison` use `Number()` conversion and `> 0` guards to avoid NaN/Infinity/div-by-zero. Alternative model cost labels clarify baseline vs. optimized pricing.
@@ -43,23 +43,23 @@ This retrospective covers the verified project experience through commit `22320a
 1. **Verify docs against code.** Stale claims (Resend, qwen default, test counts, license, deployment, spend cap) accumulated because documentation was not updated in lockstep with implementation.
 2. **Do not force tests to match a desired outcome.** The 31 failures were fixed by aligning test expectations with the verified catalog and engine behavior, not by weakening assertions or marking models unavailable.
 3. **Preserve numerical-accuracy assertions.** Double-counting and effective-cost tests are the highest-value safety net for the cost engine; do not delete or weaken them.
-4. **Track working hours explicitly.** Day 4's hours were blank in BUILD_LOG.md and Day 5's were not tracked; do not invent hours. Mark as [NEEDS USER INPUT] below.
+4. **Track working hours explicitly.** Day 4's hours were 5.5 and Day 5's were 5 hours; record them explicitly in BUILD_LOG.md.
 5. **State deployment honestly.** No `.github` CI, deployment config, `LICENSE`, or production deployment exists. Docs must say "pending" rather than implying Vercel/Render/Supabase.
 
 ## Action Items
 
 - [ ] Create `RETRO.md` — done (this file).
 - [ ] Confirm or replace `CREDEX` branding reference in `LANDING_COPY.md` (`[NEEDS USER INPUT]`).
-- [ ] Confirm or replace the `Meterline` target segment in `GTM.md`/`UNIT_ECONOMICS.md` (`[NEEDS USER INPUT]`).
+- [ ] Replace unresolved `Meterline` references in `UNIT_ECONOMICS.md` (line 26: qualified lead → Meterline consultation; line 54: 1.2 Meterline consultations) with a generic consultation/sales step (`[NEEDS USER INPUT]`).
 - [ ] Confirm social/contact links and footer route targets (`/pricing`, `/privacy`, `/terms`) in `LANDING_COPY.md` (`[NEEDS USER INPUT]`).
 - [ ] Decide on a license and add a `LICENSE` file; update README license section.
-- [ ] Record Day 4 (5.5 hours confirmed) and Day 5 working hours in BUILD_LOG.md (`[NEEDS USER INPUT]` for Day 5 exact hours).
+- [ ] Record Day 4 (5.5 hours) and Day 5 (5 hours) working hours in BUILD_LOG.md.
 - [ ] Decide whether to add CI, deployment configuration, or keep deployment status as "pending."
 - [ ] Consider whether to remove unused `SECRET_KEY`/`ACCESS_TOKEN_EXPIRE_MINUTES`/`MAX_DAILY_LLM_COST_USD` from config or keep them marked as reserved/unused.
 
 ## Metrics (Verified)
 
-- Backend tests: 241/241 passing
-- Frontend tests: 38/38 passing across 4 files
+- Backend tests: 264/264 passing
+- Frontend tests: 49/49 passing across 7 files
 - Latest commit: `22320a9` (2026-12-22), 23 files changed since `ace092e`
 - Cost-engine verification: gpt-4o workload $75.00 → $1.89 optimized, $73.11 savings, $877.32 annual, 97.5% savings; lever breakdown reconciles to $0.00 difference vs. monthly_savings

@@ -2,7 +2,7 @@
 
 **Know your AI costs. Optimize every token.**
 
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-22
 
 TokenWise helps developers, startups, and engineering teams understand their monthly LLM API expenditure and discover ways to reduce their AI infrastructure costs.
 
@@ -89,7 +89,7 @@ Backend configuration is in `backend/.env.example`. Copy it to `backend/.env` an
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Reserved JWT expiry setting (not used; no authentication or accounts) | `30` |
 | `RATE_LIMIT_REQUESTS` | Rate limit request count | `100` |
 | `RATE_LIMIT_WINDOW_SECONDS` | Rate limit window in seconds | `60` |
-| `MAX_DAILY_LLM_COST_USD` | Documented daily AI spending cap (defined but not enforced or monitored) | `5.0` |
+| `MAX_DAILY_LLM_COST_USD` | Maximum daily AI spending budget enforced through LLMSpendingTracker | `5.0` |
 
 Never commit real secrets to version control.
 
@@ -271,18 +271,30 @@ Five key technical decisions and their trade-offs:
 
 ## Screenshots and Demo
 
-No screenshots or demo video are currently available. To document the application visually, capture:
+### Landing Page
 
-1. **Landing page** — Home page with value proposition and feature overview.
-2. **AI/manual workload input** — The `/analyze` page showing both the AI intake tab and manual workload entry form.
-3. **Results dashboard** — The `/results` page showing cost overview, workload comparison, alternative recommendations, optimization breakdown, and explanations.
+![TokenWise Landing Page](screenshots/landing-page.png)
 
-Placeholder paths (do not create these files):
-- `screenshots/landing-page.png`
-- `screenshots/workload-input.png`
-- `screenshots/results-dashboard.png`
+Home page with value proposition and feature overview.
 
-Demo video: Not yet recorded.
+### Workload Input
+
+![TokenWise Workload Input](screenshots/workload-input.png)
+
+AI intake tab for natural-language workload extraction and manual workload entry form at `/analyze`.
+
+### Results Dashboard
+
+![TokenWise Results Dashboard](screenshots/results-dashboard.png)
+
+Cost overview, savings analysis, alternative model recommendations, and optimization strategy breakdown at `/results`.
+
+### Demo Video
+
+[Watch TokenWise Demo](DEMO_VIDEO_URL)
+
+Video coming soon after recording.
+
 
 ## License
 

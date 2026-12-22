@@ -2,13 +2,13 @@
 
 This document describes the automated test suite for TokenWise.
 
-**Last Updated:** 2026-12-21
+**Last Updated:** 2026-12-22
 
 ## Test Overview
 
 | Test Suite | Tests | Status |
 |---|---:|:---|
-| Backend Cost Engine | 91 | ✅ Passing |
+| Backend Cost Engine | 91+ | ✅ Passing |
 | Backend API | 12 | ✅ Passing |
 | Backend Health | 1 | ✅ Passing |
 | Backend AI Intake | 55 | ✅ Passing |
@@ -16,13 +16,15 @@ This document describes the automated test suite for TokenWise.
 | Backend Rate Limiting | 6 | ✅ Passing |
 | Backend Public Sharing | 24 | ✅ Passing |
 | Backend OG / Share Pages | 10 | ✅ Passing |
-| **Total Backend** | **231** | ✅ **All Passing** |
-| Frontend Vitest | 38 | ✅ Passing |
+| Backend LLM Spending | — | ✅ Passing |
+| Backend Price Drop Alerts | — | ✅ Passing |
+| **Total Backend** | **264** | ✅ **All Passing** |
+| Frontend Vitest | 49 | ✅ Passing |
 | Frontend TypeCheck | — | ✅ Passing |
 | Frontend Lint | — | ✅ Passing (1 pre-existing warning) |
 | Frontend Build | — | ✅ Passing |
 
-> Older phase counts (89, 102, 149 backend tests; 20 frontend tests) are historical snapshots and are superseded by the current totals above.
+> Older phase counts (89, 102, 149, 231 backend tests; 20, 38 frontend tests) are historical snapshots and are superseded by the current totals above. Individual backend category counts above reflect documented files; additional test files (`test_llm_spending.py`, `test_price_drop_alerts.py`) contribute to the 264 total.
 
 ## Backend Tests (pytest)
 
@@ -330,8 +332,8 @@ cd backend
 - **Framework:** Vitest + React Testing Library + jsdom
 - **Test Location:** `frontend/src/**/*.test.{ts,tsx}`
 - **Command:** `cd frontend && /usr/local/bin/npm run test` (runs `vitest run`)
-- **Test Files:** `blankScreen.test.tsx` (16), `LeadCapture.test.tsx` (4), `PublicReportPage.test.tsx` (7), `PublicReportPage.og.test.tsx` (11) — **38 total**
-- **Coverage:** formatCurrency edge cases (null/undefined/NaN/Infinity), null-price baseline handling, model selectable filtering, disabled dropdown, ErrorBoundary fallback/custom fallback, public report loading/success/404/500/not-internal-leak, OG/Twitter meta tags and cleanup, lead capture idle/success/validation/submit
+- **Test Files (7):** `PublicReportPage.test.tsx`, `PublicReportPage.og.test.tsx`, `blankScreen.test.tsx`, `utils.test.ts`, `LeadCapture.test.tsx`, `MeterlineConsultationOffer.test.tsx`, `PriceDropAlertSignup.test.tsx` — **49 total**
+- **Coverage:** formatCurrency edge cases (null/undefined/NaN/Infinity), null-price baseline handling, model selectable filtering, disabled dropdown, ErrorBoundary fallback/custom fallback, public report loading/success/404/500/not-internal-leak, OG/Twitter meta tags and cleanup, lead capture idle/success/validation/submit, Meterline consultation offer rendering, PriceDropAlertSignup form validation and submission
 
 ### Manual Verification
 The following were verified manually during development:
@@ -352,16 +354,15 @@ The following were verified manually during development:
 - OG/Twitter meta tags
 - Null-price baseline handling and formatCurrency edge cases
 
-## Quality Gates
+## Local Quality Checks
 
-All merges require:
-- ✅ 231 backend tests passing
-- ✅ 38 frontend Vitest tests passing
-- ✅ Frontend TypeScript strict check (0 errors)
-- ✅ Frontend lint (0 errors; 1 pre-existing `badge.tsx` warning)
-- ✅ Frontend production build succeeds
-- ✅ No hardcoded secrets
-- ✅ No broken imports
+The following checks are performed locally (no automated merge enforcement is configured):
+
+- ✅ 264 backend tests passing (`pytest tests/ -q` from `backend/`)
+- ✅ 49 frontend Vitest tests passing across 7 files (`npm test` from `frontend/`)
+- ✅ Frontend TypeScript strict check (0 errors, `npx tsc --noEmit`)
+- ✅ Frontend lint passes (1 pre-existing `badge.tsx` warning)
+- ✅ Frontend production build succeeds (`npm run build`)
 
 ## Future Test Improvements
 

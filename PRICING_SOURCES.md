@@ -2,7 +2,7 @@
 
 This document records the official pricing sources used for all model costs in the TokenWise cost engine.
 
-**Last Updated:** 2026-12-21
+**Last Updated:** 2026-12-22
 **Last Verified:** 2025-01-15
 
 ## Catalog Source of Truth
@@ -28,7 +28,9 @@ The authoritative model catalog is `backend/app/data/model_catalog.json`. It con
 | groq | Groq (Llama) | llama-3.3-70b-versatile | mid | chat, classification, summarization, code_generation, rag_qa |
 | groq | Groq (Llama) | llama-3.1-8b-instant | economical | chat, classification, summarization |
 
-All 14 catalog models are priced (input_price_per_million and output_price_per_million are non-null) and selectable. There are no `availability` exclusions (retired, shut_down, enterprise_only) in the shipped catalog.
+All 14 catalog models have non-null input and output pricing and no `availability` exclusions in the shipped `model_catalog.json`. The cost engine's `_is_selectable()` function considers a model selectable when it has valid pricing and its `availability` field is not `retired`, `shut_down`, or `enterprise_only`. Since no catalog entry currently sets an `availability` field, all 14 models pass the selectability check.
+
+**Important discrepancy:** OpenAI shut down GPT-3.5 Turbo (gpt-3.5-turbo) on July 2024. The TokenWise catalog still lists gpt-3.5-turbo with valid pricing ($0.50 input / $1.50 output per 1M tokens) and no availability exclusion, so the cost engine treats it as selectable. This catalog entry does not reflect OpenAI's current model availability. The catalog is the internal source of truth for TokenWise calculations but may not match real-world provider availability.
 
 ## Pricing Table
 
@@ -52,12 +54,12 @@ All 14 catalog models are priced (input_price_per_million and output_price_per_m
 ## Notes
 
 1. **Prices are in USD per 1 million tokens** (both input and output).
-2. **Cache pricing** is only available for OpenAI and Anthropic models as of verification date.
-3. **Batch processing** discounts are only available for OpenAI and Anthropic models (50% off).
-4. Google, Mistral, DeepSeek, and Groq do not publicly offer prompt caching or batch processing discounts as of the verification date.
-5. All prices are for standard pay-as-you-go usage. Enterprise/committed capacity pricing is not included (the 20% committed capacity assumption in the cost engine is an assignment assumption, not a real provider discount).
-6. Prices may have changed since verification. The cost engine uses these verified prices as a baseline.
-7. A newer 17-model catalog (e.g. `claude-haiku-5-5`, `gemini-helium`, `deepseek-flash`, `openai/gpt-oss-20b`) is not recoverable from git history; the 14-entry catalog in `model_catalog.json` is authoritative.
+2. **Cache pricing** is only present for OpenAI and Anthropic models in the catalog.
+3. **Batch processing** discounts are only present for OpenAI and Anthropic models in the catalog (50% off).
+4. Google, Mistral, DeepSeek, and Groq entries have null cache pricing and `batch_supported: false` in the catalog.
+5. All prices are for standard pay-as-you-go usage. Enterprise/committed capacity pricing is not included (the 20% committed capacity assumption in `capacity.py` is an assignment assumption, not an actual provider discount).
+6. **Historical vs current pricing:** The prices listed above were verified on 2025-01-15 and are used by the TokenWise cost engine as recorded in `model_catalog.json`. Provider prices may have changed since that date. TokenWise does not perform live price re-verification; the catalog values are historical snapshots, not current provider rates.
+7. **OpenAI GPT-3.5 Turbo:** OpenAI discontinued gpt-3.5-turbo in July 2024. The TokenWise catalog still lists it with historical pricing and treats it as selectable. This catalog entry does not reflect current OpenAI availability.
 
 ## Verification Methodology
 
@@ -67,7 +69,7 @@ Each model's pricing was verified by:
 3. Recording input, output, cache (if available), and batch (if available) prices
 4. Recording the source URL and verification date
 
-Models without verifiable pricing for all required fields are marked as unavailable for cost calculations until pricing is verified.
+Historical pricing verification and current model availability are separate checks. A model may have a documented historical price while no longer being available from its provider. Such models may remain in the TokenWise catalog for historical cost calculations, but must be clearly identified as unavailable or discontinued where applicable.
 
 ## Future Updates
 

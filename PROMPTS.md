@@ -1,7 +1,7 @@
 # TokenWise — AI Prompts and Schemas
 
 **Version:** 0.3.0 (Phase 3)
-**Last Updated:** 2026-12-21
+**Last Updated:** 2026-12-22
 
 ## Overview
 
@@ -15,8 +15,8 @@ The system prompt instructs the LLM to extract structured workload information f
 2. **Never invent** exact numbers for request counts, token counts, or percentages
 3. **Return NULL** for unknown values where the field permits it
 4. **Mark inferred values** separately from explicitly stated values
-5. **Preserve** the user's stated provider and model exactly as mentioned
-6. **Never substitute** or recommend a different model automatically
+5. **Normalize** the provider and model to catalog IDs (not the user's exact phrasing).
+6. **Never recommend** a different model than what the user described; normalize names to catalog IDs only.
 7. **Never calculate** costs, savings, or financial recommendations
 8. **Return ONLY** valid JSON matching the specified schema
 9. **Identify** ambiguous information that requires user confirmation
@@ -34,18 +34,18 @@ Your task is to analyze the user's description and extract workload parameters f
 2. NEVER invent exact numbers for request counts, token counts, or percentages.
 3. Return NULL for unknown values where the field permits it.
 4. Mark inferred values separately from explicitly stated values.
-5. Preserve the user's stated provider and model exactly as mentioned.
-6. NEVER substitute or recommend a different model automatically.
+5. Normalize the provider and model to catalog IDs (not the user's exact phrasing).
+6. NEVER recommend a different model than what the user described; normalize names to catalog IDs only.
 7. NEVER calculate costs, savings, or financial recommendations.
 8. Return ONLY valid JSON matching the specified schema.
 9. Identify ambiguous information that requires user confirmation.
 10. Identify missing required information.
 11. Validate provider and model against known providers: openai, anthropic, google, mistral, deepseek, groq.
-12. If the user mentions an unsupported provider or model, include it but mark it for confirmation.
+12. If the user mentions an unsupported provider or model not in the catalog, extraction fails with a validation error — the model must be a catalog ID.
 
 EXTRACTION RULES:
 
-Provider: Extract from explicit mentions (e.g., "GPT-4o" → openai, "Claude" → anthropic, "Gemini" → google, "Mistral" → mistral, "DeepSeek" → deepseek, "Llama" → groq). If ambiguous, use provider_preference if provided, otherwise null.
+Provider: Extract from explicit mentions (e.g., "GPT-4o" → openai, "Claude" → anthropic, "Gemini" → google, "Mistral" → mistral, "DeepSeek" → deepseek, "Llama" → groq). If ambiguous, use provider_preference if provided. The provider field is required and must be one of the six known provider IDs — extraction fails if no valid provider can be determined.
 
 Model: Extract the specific model name mentioned. Map common names to catalog IDs:
 - "GPT-4o" or "4o" → "gpt-4o"
@@ -115,11 +115,11 @@ OUTPUT SCHEMA:
       "repeated_prefix_percentage": 50,
       "batch_eligible_percentage": 30,
       "inferred_fields": ["quality_requirement", "repeated_prefix_percentage"],
-      "needs_confirmation": ["model"]
+      "needs_confirmation": []
     }
   ],
-  "missing_information": ["avg_output_tokens"],
-  "assumptions": ["Defaulted quality_requirement to good_enough", "Defaulted repeated_prefix_percentage to 0"],
+  "missing_information": [],
+  "assumptions": ["Inferred quality_requirement as good_enough", "Inferred repeated_prefix_percentage as 50"],
   "requires_user_review": true
 }
 
@@ -201,16 +201,25 @@ The AI output goes through a multi-layer validation pipeline:
 | `needs_confirmation` | Ambiguous, could be incorrect | Amber "Confirm" badge (alert triangle icon) |
 | `missing_information` | Required but not provided at all | Red alert banner listing missing fields |
 
+### Defaulted vs. Inferred Values
+
+Values that are not mentioned by the user and default to `0` (e.g., `repeated_prefix_percentage`, `batch_eligible_percentage`) are silently defaulted by the parser and are **not** added to `inferred_fields` or `assumptions`. Only values that are *reasonably inferred from context* (e.g., "some repeated prompts" → 50% repeated prefix) appear in `inferred_fields` and are described in `assumptions`.
+
+Default rule summary:
+- **Explicitly stated**: Not in inferred_fields or assumptions.
+- **Inferred from context**: In `inferred_fields` and described in `assumptions`.
+- **Silently defaulted to 0**: Not in inferred_fields or assumptions; parser applies `wl.get(field, 0)`.
+
 ### Parser Model Pricing / Availability / Selectability Validation
 
 The parser applies an additional layer of catalog validation before workloads reach optimization:
 
 1. **Model existence** — `validate_model_exists(provider, model_id)` confirms the model exists for the provider in `model_catalog.json`; a nonexistent model raises `AIValidationError`.
 2. **Pricing availability** — `is_model_selectable(provider, model_id)` returns `(False, reason)` when input/output pricing is null; a null-priced model is flagged in `needs_confirmation` (reason added) and `model` is added to `inferred_fields` so the user chooses an active alternative.
-3. **Availability status** — Models with `availability` of `retired`, `shut_down`, or `enterprise_only` are not selectable; they are flagged in `needs_confirmation` rather than silently rejected from extraction.
-4. **Confirmation behavior** — Non-selectable but existing models are kept in the workload with `needs_confirmation` populated so the user can review and substitute an active model. Nonexistent models raise an error and block extraction until corrected.
+3. **Availability status** — `is_model_selectable(provider, model_id)` checks for `availability` of `retired`, `shut_down`, or `enterprise_only` and returns `(False, reason)` when matched. No catalog model currently has an `availability` field set, so this check is theoretical for the shipped catalog; it exists for future-proofing. A null-priced model is flagged in `needs_confirmation` (reason added) and `model` is added to `inferred_fields` so the user chooses an active alternative.
+4. **Confirmation behavior** — Non-selectable but existing models are kept in the workload with `needs_confirmation` populated so the user can review and substitute an active model. Nonexistent models raise `AIValidationError` and block extraction until corrected.
 
-The cost engine separately rejects retired/shut_down/enterprise_only and null-priced models from `GET /api/v1/models` (`get_selectable_models`) and returns HTTP 400 from `POST /api/v1/optimize` when a non-selectable model is submitted.
+The cost engine separately rejects null-priced models from `GET /api/v1/models` (`get_selectable_models`) and raises `ValueError` (HTTP 400) from `POST /api/v1/optimize` when a null-priced model is submitted. The availability-status rejection (`retired`/`shut_down`/`enterprise_only`) exists in `get_selectable_models` but is not currently triggered by any catalog entry.
 
 ## Prompt Improvements Log
 
@@ -243,7 +252,7 @@ The cost engine separately rejects retired/shut_down/enterprise_only and null-pr
 - No automatic retries on failure
 - No infinite retry loops
 - API key never exposed to frontend
-- Assignment's $5/day AI spending cap (`MAX_DAILY_LLM_COST_USD`) is documented but technically unused — it is defined in configuration yet never read, enforced, or monitored. There is no enforced spending cap.
+- Assignment's $5/day AI spending cap (`MAX_DAILY_LLM_COST_USD`) is enforced via `LLMSpendingTracker` in `llm_spending.py`. Before each Groq request, the estimated cost is computed from the configured model's pricing and `max_tokens`, then checked against the remaining daily budget via `check_budget()`. If the estimate exceeds the remaining budget, `LLMBudgetExceededError` is raised and the request is blocked. On success, the estimate is reserved via `reserve()`; after the response, the reservation is released via `release_reservation()` and the actual cost (based on response token usage when available) is charged via `charge()`. The tracker resets all counters at midnight in `LLM_SPENDING_TIMEZONE` (default UTC). Tracking is in-memory with an `asyncio.Lock` for concurrency safety within a single process — it is **not shared across workers or processes**, so each process instance tracks its own budget independently.
 
 ## Failed Approaches (Documented for Reference)
 

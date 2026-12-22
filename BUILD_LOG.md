@@ -1,8 +1,8 @@
 # TokenWise Build Log
 
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-22
 
-> Earlier entries are preserved as historical records. Test counts from those days are historical; current verified totals are 231/231 backend tests and 38/38 frontend Vitest tests.
+> Earlier entries are preserved as historical records. Test counts from those days are historical.
 
 ## Day 1 — 2026-12-18
 
@@ -14,7 +14,7 @@
 - Implemented AI-powered natural-language workload intake using Groq.
 - Added structured AI extraction, Pydantic validation and editable workload review.
 - Implemented manual entry fallback and AI error handling.
-- Verified all 89 backend tests passed (historical; current suite: 231/231).
+- Verified all 89 backend tests passed (historical).
 - Completed frontend TypeScript checks, linting and production build.
 - Updated README.md, ARCHITECTURE.md, TESTS.md and PROMPTS.md.
 - Started the backend and frontend locally.
@@ -88,7 +88,7 @@
 - Added frontend automated tests using Vitest and React Testing Library.
 - Improved dashboard charts and removed unnecessary login prompts.
 - Updated architecture, testing and build documentation.
-- Verified 149 backend tests and 20 frontend tests passed (historical; current: 231/231 backend and 38/38 frontend).
+- Verified 149 backend tests and 20 frontend tests passed (historical).
 - Verified frontend production build and linting with zero errors and one pre-existing warning.
 - Hardened Phase 6 verification: fixed a weak privacy assertion in `test_share_og.py`, added a happy-path `/api/v1/reports/public/{token}` 200 test, and added frontend tests for URL token extraction and no-internal-leak. Pillow floor bumped to `>=11.3.0` (verified `font_size=` support). Rate limiting confirmed wired in `main.py`.
 
@@ -136,26 +136,23 @@
 - No `.github` CI workflow, deployment config, `LICENSE`, or production deployment exists
 - `MAX_DAILY_LLM_COST_USD` is defined but never read/enforced/monitored
 
-**Stuck on:**
-- Brevo initially rejected requests because the server IP was not authorised. Resolved by adding the IP to Brevo's authorised IP list.
-
 **Tomorrow:**
 - Documentation remediation complete (RETRO.md created; all root docs updated). Final verification only.
 
 ## Day 5 — 2026-12-22
 
-**Hours worked:** 1.5
+**Hours worked:** 5
 
 **Shipped today:**
-
-- Reviewed the Optimization Explanations section and improved formatting, readable quality labels, savings presentation, model-tier consistency, and alternative model considerations.
-- Reviewed the generated Email Report for financial accuracy, optimization strategy details, alternative model recommendations, and assumptions.
-- Improved the email report template with a recommended model section and an optimization savings breakdown.
-- Added human-readable date formatting and standardized model tier labels.
-- Clarified the prompt caching disclosure to distinguish general modeling assumptions from optimizations actually applied.
-- Updated email data extraction to pass recommended model information and individual strategy savings.
-- Verified all 239 backend tests passed.
-- Verified `git diff --check` completed cleanly.
+- Reviewed and improved Optimization Explanations.
+- Reviewed and improved Email Report functionality.
+- Fixed backend CI failure in the public report private-report test by mocking the report service correctly.
+- Fixed frontend Vite alias resolution and missing `@/lib/utils` utility issues.
+- Fixed related API TypeScript types and Vite environment-variable usage.
+- Added frontend regression tests.
+- Fixed GitHub Actions CI failures and reviewed Copilot-generated changes.
+- Merged the fixes and confirmed both backend and frontend GitHub Actions checks are green.
+- Verified frontend tests (49 passed), TypeScript typecheck, lint, production build and CodeQL (0 alerts).
 
 **Learned:**
 
@@ -165,7 +162,7 @@
 
 **Stuck on:**
 
-- Brevo initially rejected an email request with HTTP 401 because the current public IP address was not authorized. Email delivery still needs to be retried and confirmed.
+- Brevo email delivery returned HTTP 401 because the public IP was reported as unauthorized. Although successful delivery had been confirmed on Day 4, this subsequent request remains unresolved; the cause of the discrepancy has not been verified.
 
 **Tomorrow:**
 

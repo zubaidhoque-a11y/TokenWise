@@ -1,6 +1,6 @@
 # Go-To-Market Strategy
 
-**Last Updated:** 2026-12-21
+**Last Updated:** 2026-12-22
 
 **Note:** All figures below are planned targets and assumptions, not measured results. TokenWise has no deployed production environment, no analytics, and no customer data at this time.
 
@@ -12,7 +12,7 @@ TokenWise serves three primary customer segments:
 - **Early-stage startups** building AI-powered products with growing token usage. They need to compare models and providers before committing to expensive infrastructure.
 - **Established engineering teams** using multiple LLM providers such as OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, and Groq. They need deterministic cost calculations across providers and quality-compatible model alternatives.
 
-Founders and technical decision-makers in all segments are concerned about unpredictable AI infrastructure costs.
+Founders and technical decision-makers in all segments share concern about unpredictable AI infrastructure costs.
 
 ## 2. Customer Pain Point
 
@@ -62,15 +62,19 @@ Potential users may search for:
 
 Technical articles addressing these terms, useful demonstrations of the cost analyzer, and landing-page SEO can attract users actively searching for LLM cost solutions.
 
-## 6. Target Segment Acquisition Channel — [NEEDS USER INPUT]
+## 6. Target Segment Acquisition Channel
 
-Direct outreach to startup founders and engineering teams experiencing growing LLM API expenses is a relevant channel for attracting potential customers. The document references a segment named **Meterline**, but Meterline is not defined anywhere in the project material (code, docs, or conversations). Do not treat Meterline as a real partner, customer, or product.
+**AI Cost-Conscious Startups**
 
-[NEEDS USER INPUT]: Define the Meterline target segment or replace it with a clearly labeled generic target segment (e.g., "AI infrastructure cost-conscious startups"). Confirm whether there is any integration or partnership.
+Target audience: startup founders, engineering leads, and developers managing LLM costs.
 
-TokenWise reports showing current versus optimized costs provide a concrete starting point for conversations about cost management. There is no existing Meterline integration or partnership.
+Acquisition approach: participate in relevant technical communities, conduct LinkedIn outreach, and offer practical cost-comparison demonstrations showing current versus optimized workload costs.
 
-## 7. Week-One Success Metrics
+Value proposition: TokenWise lets users estimate workload costs, compare model alternatives, and identify potential savings before committing to expensive infrastructure.
+
+There is no existing Meterline integration or partnership. Meterline is referenced only as a consultation offer within the application, not as a GTM customer segment, partner, or integration.
+
+## 7. Week-One Target Metrics
 
 Measurable targets for the first week:
 

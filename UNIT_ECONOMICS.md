@@ -1,6 +1,6 @@
 # Unit Economics
 
-**Last Updated:** 2026-12-21
+**Last Updated:** 2026-12-22
 
 **Status:** All figures below are assumptions, estimates, or hypothetical scenarios. TokenWise is currently free with no monetization, no paying customers, no collected CAC/LTV/churn data, and no pilot results.
 
@@ -23,7 +23,7 @@ The expected customer journey (all rates hypothetical):
 - Website visitor → Free workload analysis (40% of visitors submit a workload)
 - Free analysis → Completed optimization report (75% of analyses complete)
 - Interested user → Email lead (10% of report viewers submit their email)
-- Qualified lead → Meterline consultation (20% of leads request consultation) — **[NEEDS USER INPUT]:** "Meterline" is not defined in project material; replace with a generic consultation/sales step or confirm the segment.
+- Qualified lead → Consultation or sales conversation (20% of leads request consultation)
 - Potential customer → Paid subscription or service (5% of qualified leads convert)
 
 ## 3. Customer Acquisition Cost (CAC)
@@ -51,7 +51,7 @@ Reaching 10 enterprise customers requires substantial direct sales and acquisiti
 
 ## 5. Conversion Funnel Calculation
 
-Using hypothetical rates: 200 website visitors → 80 workload analyses (40%) → 60 completed reports (75%) → 6 email leads (10%) → 1.2 Meterline consultations (20%) — **[NEEDS USER INPUT]:** "Meterline" undefined; treat as generic consultation step — → 0.06 paid conversions (5%).
+Using hypothetical rates: 200 website visitors → 80 workload analyses (40%) → 60 completed reports (75%) → 6 email leads (10%) → 1.2 consultations (20%) → 0.06 paid conversions (5%).
 
 Projected conversion rates alone would not guarantee $1M ARR. A 5% paid conversion rate from qualified leads requires very high top-of-funnel volume to reach meaningful paying customer counts. Fractional results (such as 1.2 consultations or 0.06 paid conversions) are statistical expectations over a larger population, not literal fractions of individual customers.
 
