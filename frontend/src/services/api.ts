@@ -29,7 +29,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
       message = detail;
     } else if (Array.isArray(detail)) {
       message = detail
-        .map((d) => (typeof d === "object" && d !== null && "msg" in d ? String(d.msg) : String(d)))
+        .map((d: unknown) => (typeof d === "object" && d !== null && "msg" in d ? String(d.msg) : String(d)))
         .join("; ");
     } else if (typeof detail === "object" && detail !== null && "message" in detail) {
       message = String((detail as { message: unknown }).message);

@@ -17,7 +17,7 @@ export function MeterlineConsultationOffer({ results }: MeterlineConsultationOff
   if (monthlySavings <= 1000) return null;
 
   const consultationUrl =
-    process.env.NEXT_PUBLIC_METERLINE_CONSULTATION_URL ||
+    import.meta.env.VITE_METERLINE_CONSULTATION_URL ||
     "https://tokenwise.example/consultation";
 
   return (
@@ -57,7 +57,7 @@ export function MeterlineConsultationOffer({ results }: MeterlineConsultationOff
           </Button>
           <p className="text-xs text-amber-600 text-center">
             Consultation scheduling is configured via{" "}
-            <code className="bg-amber-100 px-1 py-0.5 rounded">NEXT_PUBLIC_METERLINE_CONSULTATION_URL</code>.
+            <code className="bg-amber-100 px-1 py-0.5 rounded">VITE_METERLINE_CONSULTATION_URL</code>.
             Set this environment variable to point to your booking page.
           </p>
         </div>
