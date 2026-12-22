@@ -141,7 +141,7 @@
 
 ## Day 5 — 2026-12-22
 
-**Hours worked:** 5
+**Hours worked:** 6.5
 
 **Shipped today:**
 - Reviewed and improved Optimization Explanations.
@@ -153,6 +153,16 @@
 - Fixed GitHub Actions CI failures and reviewed Copilot-generated changes.
 - Merged the fixes and confirmed both backend and frontend GitHub Actions checks are green.
 - Verified frontend tests (49 passed), TypeScript typecheck, lint, production build and CodeQL (0 alerts).
+- Completed frontend deployment on Vercel.
+- Completed backend deployment on Render.
+- Configured Vercel rewrites to connect the frontend with the Render backend.
+- Fixed Supabase PostgreSQL connection and DNS configuration.
+- Created and configured the GitHub Actions workflow for database migrations.
+- Successfully executed all three Alembic migrations against Supabase.
+- Verified the `alembic_version`, `optimization_reports`, `leads`, and `price_drop_alerts` tables.
+- Configured the Groq API key in Render for AI-powered workload parsing.
+- Configured Brevo API credentials and verified sender settings for email delivery.
+- Tested the deployed application and confirmed that the main application workflows are working.
 
 **Learned:**
 
@@ -166,6 +176,4 @@
 
 **Tomorrow:**
 
-- Complete final end-to-end testing.
-- Review remaining project documentation.
-- Prepare the application for deployment and submission.
+- Add the video demonstration to the project and perform a final documentation review and consistency check.
