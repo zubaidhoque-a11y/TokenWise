@@ -37,7 +37,7 @@ TokenWise helps developers, startups, and engineering teams understand their mon
 - Brevo API for transactional email reports
 
 **Deployment**
-- Deployment pending — no production URLs, CI pipeline, or deployed environment verified
+- Deployment completed — see the [Deployment](#deployment) section for live URLs and details
 
 ## Getting Started
 
@@ -266,8 +266,44 @@ Five key technical decisions and their trade-offs:
 - Set `PUBLIC_BASE_URL` to the public frontend origin (e.g. `https://app.example.com`) in production.
 - Ensure `/share/*` is routed to the backend (reverse proxy) or served from the same origin as the frontend so crawler URLs resolve. The frontend dev proxy (`/share` → backend) covers local development.
 
-### In Progress / Next Phase
-- ⏳ Production deployment and external social-preview validation (requires a live URL; not runnable in this environment)
+
+## Deployment
+
+TokenWise is deployed and live. The frontend is hosted on Vercel and communicates with the FastAPI backend hosted on Render. PostgreSQL is provided by Supabase, with Alembic managing schema migrations through a GitHub Actions workflow.
+
+### Live URLs
+
+- **Frontend:** https://token-wise-pied.vercel.app/
+- **Backend:** https://tokenwise-pu53.onrender.com/
+- **API Documentation:** https://tokenwise-pu53.onrender.com/docs
+
+### Deployment Architecture
+
+| Component | Platform / Service |
+|---|---|
+| Frontend | Vercel |
+| Backend | Render |
+| Database | Supabase (PostgreSQL) |
+| AI Integration | Groq API |
+| Email Delivery | Brevo |
+| Database Migrations | Alembic |
+| Migration Workflow | GitHub Actions |
+
+### Deployment Details
+
+- React and TypeScript frontend hosted on Vercel.
+- FastAPI backend deployed on Render.
+- Supabase PostgreSQL used to store optimization reports, leads, and price-drop alert signups.
+- Groq API used for AI-powered workload parsing.
+- Brevo integrated for email report delivery.
+- Alembic used to manage database schema changes.
+- GitHub Actions workflow configured to run database migrations.
+
+### Demo Video
+
+[Watch TokenWise Demo](DEMO_VIDEO_URL)
+
+Demo video link will be added soon.
 
 ## Screenshots and Demo
 
@@ -288,6 +324,7 @@ AI intake tab for natural-language workload extraction and manual workload entry
 ![TokenWise Results Dashboard](screenshots/results-dashboard.png)
 
 Cost overview, savings analysis, alternative model recommendations, and optimization strategy breakdown at `/results`.
+
 
 ### Demo Video
 
