@@ -135,7 +135,7 @@ export interface OptimizeResponse {
 }
 
 export interface ApiError {
-  detail: string;
+  detail: unknown;
 }
 
 // Form persistence types
@@ -187,14 +187,14 @@ export interface LeadCreate {
 export interface PriceDropAlert {
   id: string;
   email: string;
-  report_id: string;
+  report_id: string | null;
   monthly_savings: number;
   created_at: string;
 }
 
 export interface PriceDropAlertCreate {
   email: string;
-  report_id: string;
+  report_id?: string | null;
   monthly_savings: number;
 }
 
